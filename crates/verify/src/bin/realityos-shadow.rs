@@ -1,11 +1,21 @@
 //! Offline recorded-grasp shadow check. Not a safety controller and not a hardware authority.
 
+use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 use std::time::Instant;
 
+use realityos_ros2::cdr_msgs::{encode_joint_state, Header, JointStateMsg};
+use realityos_ros2::native::{
+    read_bytes, read_path, write_bag, BagCompression, OutgoingMessage, COMPRESSED_IMAGE_SCHEMA,
+    JOINT_STATE_SCHEMA,
+};
+use realityos_verify::regression::{
+    check_path, compare_exit_status, compare_paths, exit_status, load_config,
+    render_compare_markdown, render_markdown as render_regression, sha256_file,
+};
 use realityos_verify::shadow_hold::{
     check_recording, pack_frozen_trial, pack_synthetic, render_markdown, write_json_pretty,
     Requirements,
@@ -19,20 +29,26 @@ fn main() -> ExitCode {
     };
     args.remove(0);
     let result = match command.as_str() {
-        "check" => cmd_check(&args),
-        "pack-frozen" => cmd_pack_frozen(&args),
-        "pack-synthetic" => cmd_pack_synthetic(&args),
-        "bench" => cmd_bench(&args),
+        "inspect" => cmd_inspect(&args),
+        "check" if args.first().is_some_and(|arg| !arg.starts_with("--")) => {
+            cmd_check_config(&args)
+        }
+        "check" => cmd_check(&args).map(|()| 0),
+        "compare" => cmd_compare(&args),
+        "pack-frozen" => cmd_pack_frozen(&args).map(|()| 0),
+        "pack-synthetic" => cmd_pack_synthetic(&args).map(|()| 0),
+        "bench" => cmd_bench(&args).map(|()| 0),
+        "bench-scale" => cmd_bench_scale(&args),
         _ => {
             usage();
             return ExitCode::from(2);
         }
     };
     match result {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!("realityos-shadow: {error}");
-            ExitCode::from(1)
+            ExitCode::from(4)
         }
     }
 }
@@ -41,11 +57,197 @@ fn usage() {
     eprintln!(
         "\
 usage:
+  realityos-shadow inspect RECORDING [--out DIR]
+  realityos-shadow check RECORDING --config FILE [--out DIR] [--strict]
+  realityos-shadow compare BASELINE CANDIDATE --config FILE [--out DIR] [--strict]
+  realityos-shadow bench-scale --out DIR
   realityos-shadow check --mcap FILE --requirements FILE --out DIR
   realityos-shadow pack-frozen --root DIR --trial ID --out DIR
   realityos-shadow pack-synthetic --kind vertical_hold|horizontal_pinch --out DIR
-  realityos-shadow bench --mcap FILE --requirements FILE --iterations N"
+  realityos-shadow bench --mcap FILE --requirements FILE --iterations N
+
+Exit 0: completed with no requirement violation.
+Exit 2: usage.
+Exit 3: a requirement violation is present.
+Exit 4: the tool could not read or run.
+Exit 5: --strict and a requested check is unavailable or inconclusive.
+An anomaly does not by itself select exit 3.
+A legacy check, pack, or bench error is a tool error and exits 4."
     );
+}
+
+fn cmd_inspect(args: &[String]) -> Result<u8, String> {
+    let recording = positional(args, 0, "RECORDING")?;
+    let read = read_path(Path::new(&recording), &BTreeSet::new()).map_err(|err| err.to_string())?;
+    let json = serde_json::to_string_pretty(&read.inspection).map_err(|err| err.to_string())?;
+    if let Some(out) = optional(args, "--out") {
+        let dir = Path::new(&out);
+        fs::create_dir_all(dir).map_err(|err| err.to_string())?;
+        fs::write(dir.join("INSPECTION.json"), &json).map_err(|err| err.to_string())?;
+        println!("inspection out={}", dir.display());
+    } else {
+        println!("{json}");
+    }
+    Ok(0)
+}
+
+fn cmd_check_config(args: &[String]) -> Result<u8, String> {
+    let recording = positional(args, 0, "RECORDING")?;
+    let config = load_config(Path::new(&flag(args, "--config")?)).map_err(|err| err.to_string())?;
+    let strict = args.iter().any(|arg| arg == "--strict");
+    let report = check_path(Path::new(&recording), &config).map_err(|err| err.to_string())?;
+    let code = exit_status(&report.checks, strict);
+    write_product(
+        optional(args, "--out").as_deref(),
+        "REGRESSION_REPORT.json",
+        "REGRESSION_REPORT.md",
+        &report,
+        &render_regression(&report),
+    )?;
+    println!(
+        "exit_code={code} exit_class={} violations={} anomalies={} sha256={} wall_ms={}",
+        report.exit_class,
+        count_kind(&report, "requirement_violation"),
+        count_kind(&report, "anomaly"),
+        report.recording_sha256,
+        report.timing.wall_time_ms
+    );
+    Ok(code)
+}
+
+fn cmd_compare(args: &[String]) -> Result<u8, String> {
+    let baseline = positional(args, 0, "BASELINE")?;
+    let candidate = positional(args, 1, "CANDIDATE")?;
+    let config = load_config(Path::new(&flag(args, "--config")?)).map_err(|err| err.to_string())?;
+    let strict = args.iter().any(|arg| arg == "--strict");
+    let report = compare_paths(Path::new(&baseline), Path::new(&candidate), &config)
+        .map_err(|err| err.to_string())?;
+    let code = compare_exit_status(&report, strict);
+    write_product(
+        optional(args, "--out").as_deref(),
+        "COMPARE_REPORT.json",
+        "COMPARE_REPORT.md",
+        &report,
+        &render_compare_markdown(&report),
+    )?;
+    println!(
+        "exit_class={} comparison_findings={} baseline={} candidate={}",
+        report.exit_class,
+        report.findings.len(),
+        report.baseline_sha256,
+        report.candidate_sha256
+    );
+    Ok(code)
+}
+
+fn cmd_bench_scale(args: &[String]) -> Result<u8, String> {
+    let out = flag(args, "--out")?;
+    let dir = Path::new(&out);
+    fs::create_dir_all(dir).map_err(|err| err.to_string())?;
+    let mut rows = Vec::new();
+    for messages in [1_000u32, 10_000, 100_000] {
+        let mut outgoing = Vec::new();
+        outgoing.push(OutgoingMessage {
+            topic: "/cam/image/compressed".into(),
+            schema_name: "sensor_msgs/msg/CompressedImage".into(),
+            schema_encoding: "ros2msg".into(),
+            schema_text: COMPRESSED_IMAGE_SCHEMA.into(),
+            log_time_ns: 1,
+            sequence: 1,
+            payload: vec![0x5A; 65_536],
+        });
+        for index in 0..messages {
+            let time = 1_000_000 + u64::from(index) * 10_000_000;
+            let payload = encode_joint_state(&JointStateMsg {
+                header: Header {
+                    sec: (time / 1_000_000_000) as i32,
+                    nanosec: (time % 1_000_000_000) as u32,
+                    frame_id: "base".into(),
+                },
+                name: vec!["j1".into()],
+                position: vec![index as f64 * 1.0e-4],
+                velocity: vec![0.0],
+                effort: vec![],
+            })
+            .map_err(|err| err.to_string())?;
+            outgoing.push(OutgoingMessage {
+                topic: "/joint_states".into(),
+                schema_name: "sensor_msgs/msg/JointState".into(),
+                schema_encoding: "ros2msg".into(),
+                schema_text: JOINT_STATE_SCHEMA.into(),
+                log_time_ns: time,
+                sequence: index + 1,
+                payload,
+            });
+        }
+        let bytes = write_bag(&outgoing, BagCompression::Zstd, true, Some(65_536))
+            .map_err(|err| err.to_string())?;
+        let path = dir.join(format!("scale_{messages}.mcap"));
+        fs::write(&path, &bytes).map_err(|err| err.to_string())?;
+        let mut topics = BTreeSet::new();
+        topics.insert("/joint_states".into());
+        let started = Instant::now();
+        let read = read_bytes(&bytes, &topics).map_err(|err| err.to_string())?;
+        let wall_ms = started.elapsed().as_millis();
+        let file_sha256 = sha256_file(&path).map_err(|err| err.to_string())?;
+        rows.push(serde_json::json!({
+            "messages": messages,
+            "decoded_joint_samples": read.decoded.joints.len(),
+            "file_bytes": bytes.len(),
+            "bytes_read": read.stats.bytes_read,
+            "chunks_read": read.stats.chunks_read,
+            "chunks_skipped": read.stats.chunks_skipped,
+            "max_chunk_request_bytes": read.stats.max_chunk_request_bytes,
+            "max_read_chunk_uncompressed_bytes": read.stats.max_read_chunk_uncompressed_bytes,
+            "wall_ms": wall_ms,
+            "file_sha256": file_sha256,
+        }));
+    }
+    let body = serde_json::to_string_pretty(&rows).map_err(|err| err.to_string())?;
+    fs::write(dir.join("SCALE_BENCH.json"), &body).map_err(|err| err.to_string())?;
+    println!("{body}");
+    Ok(0)
+}
+
+fn write_product(
+    out: Option<&str>,
+    json_name: &str,
+    markdown_name: &str,
+    value: &impl serde::Serialize,
+    markdown: &str,
+) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(value).map_err(|err| err.to_string())?;
+    if let Some(out) = out {
+        let dir = Path::new(out);
+        fs::create_dir_all(dir).map_err(|err| err.to_string())?;
+        fs::write(dir.join(json_name), json).map_err(|err| err.to_string())?;
+        fs::write(dir.join(markdown_name), markdown).map_err(|err| err.to_string())?;
+    } else {
+        println!("{json}");
+    }
+    Ok(())
+}
+
+fn count_kind(report: &realityos_verify::regression::Report, kind: &str) -> usize {
+    report
+        .checks
+        .iter()
+        .flat_map(|check| check.findings.iter())
+        .filter(|finding| finding.kind == kind)
+        .count()
+}
+
+fn positional(args: &[String], index: usize, name: &str) -> Result<String, String> {
+    args.iter()
+        .filter(|arg| !arg.starts_with("--"))
+        .nth(index)
+        .cloned()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| format!("{name} is required"))
+}
+
+fn optional(args: &[String], name: &str) -> Option<String> {
+    flag(args, name).ok()
 }
 
 fn cmd_check(args: &[String]) -> Result<(), String> {

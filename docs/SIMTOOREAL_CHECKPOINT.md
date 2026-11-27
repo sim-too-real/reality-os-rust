@@ -1,65 +1,60 @@
-# SIMTOOREAL checkpoint — 2026-11-27
+# SIMTOOREAL checkpoint — 2026-11-28
 
-Continuation file for the commercial and physical validation sprint. Heads below matched `origin/main` at the start of the session. Local dirty work in First Principles was left untouched.
+Continuation. Nothing in this file was committed. No outreach was sent. No customer replied. No payment was received. The external recording check is not a safety certification and not a claim of failure-detection accuracy.
 
-| Repository | Head | Remote |
-|---|---|---|
-| reality-os-rust | `f809fdf36566b23940b88499f924774cb383cb65` | `origin/main` even |
-| first-principles | `a9921c97e13cd4b7467a254c4470ed92b3889b78` | `origin/main` even; uncommitted invention files preserved |
-| engineering-data | `363a80e279f1ef4f025b91579a077a0a877e4503` | `origin/main` even; prior untracked OCR scratch preserved |
-| society_worldview | `9941e8410a38bff4e8b9a4ecf00567a826af718a` | `origin/main` even; no edits |
+Reference HEADs at the start of the mission, each even with `origin/main` then:
 
-## What exists now
+| Repository | Reference HEAD |
+| --- | --- |
+| reality-os-rust | `ec3723f2ac3c0363f682a5bc6e2e61d4fb6b4c29` |
+| first-principles | `0fe216d8b3ba16443a6809803e1e9e9dc8dddd06` |
+| engineering-data | `4e3e1e014dfa617889f744d923ec9a9c6cd88b2e` |
+| society_worldview | `9941e8410a38bff4e8b9a4ecf00567a826af718a` |
 
-Offline shadow check, binary `realityos-shadow` in `realityos-verify`.
+## Reality OS
 
-Recorded ROS 2 MCAP → `requirements.json` → scalar friction screen and post-close direction screen → `EVIDENCE_REPORT.md`.
+Native ROS 2 MCAP is read by the existing `mcap` 0.24 reader with zstd and lz4, one chunk at a time, camera payloads not retained. XCDR1 alignment is after the 4-byte encapsulation, with a fallback to the previous origin so `examples/shadow-hold/sim-21006/trace.mcap` still returns `refuse_lift`, `scalar_accepts=true`, `known_discrepancy=true`.
 
-Documented in `examples/shadow-hold/README.md`. Samples:
+Commands: `realityos-shadow inspect`, `check RECORDING --config`, `compare BASELINE CANDIDATE --config`. Usage: `examples/shadow-hold/USAGE.md`. Exits: 0 completed without a requirement violation, 2 usage, 3 requirement violation or independently confirmed failure, 4 tool error, 5 `--strict` when a requested check is unavailable or inconclusive.
 
-- `sim-21006` — simulated recording. Scalar accepts. Direction refuses. Known discrepancy detected. Recorded outcome `action_failed`; first lift does not support weight.
-- `sim-21010` — simulated recording. Both screens refuse. Not the known discrepancy.
-- `synthetic-vertical-hold` and `synthetic-horizontal-pinch` — synthetic fixtures, kept distinct from trial 21006.
-- No physical recording is in the sample set. `tool_confirmed_physical_measurement` is false.
+External episode, Apache-2.0, not committed:
 
-Independent check: Rust fields match `docs/superpowers/evidence/grasp-lift-moment-aware-predictor-20261106/PREDICTOR_RESULT.json` within `1e-12`. The Python predictor and `verify_predictor.py` were re-run: `catches_false_accept True`, independent status `PASS`, 0 failed checks. `RESULT.md` was restored after that script rewrote it.
+`artifacts/external/cache/livingroom_T-shirt_folding_DualArxR5a_251107_100905_0.mcap`
 
-Performance on this machine, release Rust versus CPython 3.10, 1000 calls, trial 21006: Rust MCAP check 35.6 µs and detects the discrepancy; Python scalar baseline 238 µs and accepts. See `examples/shadow-hold/COMPARISON.md`.
+SHA-256 `e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381`, 152310520 bytes. Check on the current release binary: exit 0, 18666 joint messages decoded, 0 violations, 0 anomalies. Evidence SHA-256 `1464d38f6943bab0e92455559704536d02895eaf0b0e045388986fd9047bbbef`. Wall time inside the check 912 ms. Sampled peak working set 43257856 bytes, sampled peak private 43458560 bytes, 14 samples at 50 ms. Not an allocator peak and not a fleet measurement. Report: `examples/shadow-hold/external/FOLDING_EPISODE_EVIDENCE.md`.
 
-Pilot draft and 30 unsent discovery drafts: `examples/shadow-hold/PILOT.md`, `examples/shadow-hold/DISCOVERY.md`. No outreach was sent. No customer agreement exists.
+Joint-position fingerprints match `mcap` 1.6.0 / `mcap-ros2-support` 0.6.0:
 
-Rust path: the authoritative check and the CDR/MCAP codec are Rust. `predict_hold_from_post_close.py` remains the reference. No bulk migration.
+- `io_teleop/joint_states` `24c1f72cecc153d17136a9f316cd64450957c896608fecbb88eab72fa519be0c` (6225)
+- `io_teleop/joint_cmd` `0a026789f912680a5f65a34b4450221bc13da7fb4d7042376d87ca816a92636f` (6216)
+- `io_teleop/target_gripper_status` `000f8448f43df294c9472d80826cc6b5b963d652b6f016d2d31d0a5c3e1da057` (6225)
 
-## Pinned linkage — still blocked
+`target_ee_poses` (`geometry_msgs/PoseArray`) is unsupported. Cameras were bulk-skipped. Chunks were not skipped because joints share them with cameras. Contact/grasp is unavailable. Effort semantics are unavailable. Gripper names `left_gripper` and `right_gripper` are unconfigured. Tracking residuals are observations because no residual limit was set. The largest arm residual in the report is `left_joint6` at about 0.411 rad. Same-file compare exited 0 with position deltas 0 on `joint_states`, `joint_cmd`, and `target_gripper_status`. Evidence SHA-256 `6f98abf4b411d92e2ed59d3009bbb3673975646be52224eab74ae2fe05530c90`. A synthetic unit test covers a later-topic shift above `compare.max_position_delta` as requirement `synthetic_position_delta`. Docker Desktop is installed and stopped; starting `com.docker.service` was refused, so the PostGIS lineage test is still unrun.
 
-`py -3.10 -B scripts/check_pinned_linkage_readiness.py --run artifacts/pinned-linkage-blocked` exited 2 on 2026-11-27.
+`bench-scale` release decode of synthetic one-joint bags, `read_bytes`, image chunk skipped: 1000 messages in 1 ms (36076 bytes), 10000 in 12 ms (347860 bytes), 100000 in 112 ms (3408192 bytes). A second run was 1, 14, and 127 ms at the same file sizes. The 1 ms row is the timer resolution. File hashes were not stable across runs. One process that built all three reached a sampled working set of 96178176 bytes and private bytes of 230383616. That peak is not the 1000-message file.
 
-Status `blocked_physical_readiness`. Candidate `cand-5c1581717450`. `authorized_to_apply_load` false. `measured_episode` false. Metal, shop release, and viewport admission false. No measurement was added. No substitute simulation was run for this milestone.
+`danielkha/VLA_pick_and_place` was not downloaded (license not usable, about 60 GB). `GeorgiaTech/Lidar-Tactile` was not downloaded (CC-BY-NC-4.0, gated).
 
-Missing before any protocol freeze: stock, pin, manufacturing, as-built metrology, input force establishment, output force instrument, calibration artifacts, fixture definition, human safety review. Measurement itself is a later slot and is also missing.
+## Engineering data
 
-Open findings from the same run: retainer installation method unresolved (`clip_neg`, `clip_pos`, pin bores smaller than the shaft, no installation procedure in the model); retainer groove tolerances unresolved (nominal ring thickness and groove width coincide); axial restraint still requires fixture review (reported axial allowance is software geometry, not a measured clearance).
+`ed_core::judge_local_limit_import` accepts one local numeric limit only when the component identity matches the decision subject, the quantity is effort in `nm` or `n`, rights are `local_engineering_use`, and the record has no conflicts. Unknown rights and a DualArx subject against a fixture identity stay inapplicable. The permitted `fixture/j1` judgment evidence SHA-256 is `530269a3bac94a9d29b148d6b711982dae51fe5b55cd53703c2ad5ce99b52808`. Reality OS loads that JSON from `crates/verify/src/regression/fixture_j1_effort_claim.json` in `a_permitted_effort_claim_changes_an_unavailable_check`: the same effort sample is not a torque violation until that claim is attached, and a claim for `dual_arx_r5a/left_joint1` does not apply to `fixture/j1`. The folding episode has no such claim, so its effort check stays unavailable. A twist speed bound applies only when `twists[]` names `linear` or `angular` and both the limit and `units.twist_linear` or `units.twist_angular` state `m/s` or `rad/s`. A topic name alone is not a speed limit. The untracked NASA CR-97844 OCR scratch was not resumed.
 
-## Section evidence
+## Society Worldview
 
-NASA-CR-97844 Table 2 reviewed token `1/8 x 1 x 4` now has a tested rectangular coupon section in `packs/materials/nasa-cr-97844-table-3` (`table2_section`). `machine_link_applicable` is false. The PDF text layer token `118 x 1 x 4` is rejected. The larger-throw link disposition remains `blocked_missing_sourced_link_section`. Table 3 density still does not state product form.
+`migrations/014_restore_idempotent_source_fact_links.sql` restores re-link of an already-linked fact after a run leaves `parsed`, and keeps the asset-observation source check from 013. `013` was not edited. `benchmark_scope_limit_detail` uses the GFS4G10 sentence for that scope and the R77 sentence for `r77_linear_throw_benchmark`. `cargo test -p graph --test component_unavailability`: 9 passed. `DATABASE_URL` is unset and `localhost:5433` timed out, so `finalized_fact_relink_is_idempotent_and_asset_observations_keep_their_source` was not executed.
 
-`cargo test --manifest-path packs/materials/nasa-cr-97844-table-3/Cargo.toml --offline --test table2_section --test table3`: the new section test passed, and seven existing Table 3 tests passed. `bundle_is_hash_pinned` failed because the untracked local file `sources/ntrs-19690002806/19690002806.pdf` is present. That test requires the official PDF to stay unvendored. The file was already in the tree and was not deleted. The pack `Cargo.lock` refresh created by this cargo was reverted.
+## Commercial
 
-## Security checked and left unchanged
+`examples/shadow-hold/PILOT.md` is the three-stage offer. Prices are hypotheses. `examples/shadow-hold/DISCOVERY.md` is 20 organizations, one source-backed question each, and an unsent note. No message was sent.
 
-`crates/hil/src/lib.rs` binds the HIL socket at mode `0o660` and reads a JSON line from any peer that can connect. There is no peer-credential or token check. The non-production path also accepts `shutdown`. That is a same-user local IPC authentication gap. The shadow check does not open that socket, so it was not modified.
+## First Principles
 
-Society Worldview: a search for a hardcoded-component or migration defect did not reproduce one. The existing component-unavailability path and the Al 6061-T6 density identity golden were left as they are. No distributor integration was added.
+Official candidate remains `cand-5c1581717450`, `blocked_physical_readiness`, load not authorized. Remaining slots and findings: `docs/milestones/pinned-linkage-remaining-requirements-20261128.md`. No Python production path was moved to Rust. The independent Python predictor for the frozen grasp screen stays the numerical reference.
 
-## Founder actions
+## Blocked
 
-1. Decide whether to send any draft in `DISCOVERY.md`. None is authorized by this session.
-2. If a pilot is offered, use `PILOT.md` and do not describe the report as a safety certification.
-3. For the pinned linkage, one competent mechanical/test reviewer returns one candidate-bound packet for `cand-5c1581717450`: real pin and retainer identity, installation method, groove and ring tolerances, axial restraint, fixture definition, signed load envelope, stock and shop identity, instrument identities with calibration artifacts, and independently established input force. Original bytes come back for kernel intake. This checkpoint authorizes no purchase, manufacture, or load.
-4. A sourced linkage section still has to come from the actual link CAD or a catalog blank. The CR-97844 strip section must not be pasted in as that blank.
-5. A physical robot recording, if one is used commercially, has to be supplied by the customer or the lab. This tree does not contain one.
-
-## Unresolved on purpose
-
-Revenue is zero. Hardware measurement count for the pinned linkage is zero. No certification. No customer adoption. Admission authorities and anti-runaway flags were not edited. First Principles uncommitted files were not reverted and not extended.
+- Society lineage test needs PostGIS at `postgres://worldview:worldview@localhost:5433/worldview` or `DATABASE_URL`.
+- No second external recording of the same fold, so compare-as-regression was only the file against itself.
+- No outcome labels, so no false-positive or false-negative rate.
+- No hardware, no purchase, no admission write.
+- Working trees are dirty and uncommitted.

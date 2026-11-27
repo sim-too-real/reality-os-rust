@@ -1,0 +1,165 @@
+{
+  "profile": "ros2",
+  "library": "mcap-ros2-support 0.5.7; mcap 1.4.0",
+  "summary_present": true,
+  "start_time_ns": 1762481390046754392,
+  "end_time_ns": 1762481452302131199,
+  "duration_ns": 62255376807,
+  "message_count": 28628,
+  "chunk_count": 205,
+  "compression": [
+    "zstd"
+  ],
+  "max_uncompressed_chunk_bytes": 1120937,
+  "max_compressed_chunk_bytes": 822392,
+  "channels": [
+    {
+      "id": 7,
+      "topic": "/camera_high/color/image_raw/compressed",
+      "schema_name": "sensor_msgs/CompressedImage",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 934,
+      "schema_text_bytes": 1505,
+      "support": {
+        "status": "bulk_skipped",
+        "kind": null,
+        "unsupported_fields": [],
+        "notes": [
+          "payload is not decoded and is not retained; the schema is an image, cloud, scan, or camera info"
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "topic": "/camera_left_wrist/color/image_raw/compressed",
+      "schema_name": "sensor_msgs/CompressedImage",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 934,
+      "schema_text_bytes": 1505,
+      "support": {
+        "status": "bulk_skipped",
+        "kind": null,
+        "unsupported_fields": [],
+        "notes": [
+          "payload is not decoded and is not retained; the schema is an image, cloud, scan, or camera info"
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "topic": "/camera_low/color/image_raw/compressed",
+      "schema_name": "sensor_msgs/CompressedImage",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 934,
+      "schema_text_bytes": 1505,
+      "support": {
+        "status": "bulk_skipped",
+        "kind": null,
+        "unsupported_fields": [],
+        "notes": [
+          "payload is not decoded and is not retained; the schema is an image, cloud, scan, or camera info"
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "topic": "/camera_right_wrist/color/image_raw/compressed",
+      "schema_name": "sensor_msgs/CompressedImage",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 934,
+      "schema_text_bytes": 1505,
+      "support": {
+        "status": "bulk_skipped",
+        "kind": null,
+        "unsupported_fields": [],
+        "notes": [
+          "payload is not decoded and is not retained; the schema is an image, cloud, scan, or camera info"
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "topic": "io_teleop/joint_cmd",
+      "schema_name": "sensor_msgs/JointState",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 6216,
+      "schema_text_bytes": 1781,
+      "support": {
+        "status": "decodable",
+        "kind": "sensor_msgs/JointState",
+        "unsupported_fields": [],
+        "notes": []
+      }
+    },
+    {
+      "id": 3,
+      "topic": "io_teleop/joint_states",
+      "schema_name": "sensor_msgs/JointState",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 6225,
+      "schema_text_bytes": 1781,
+      "support": {
+        "status": "decodable",
+        "kind": "sensor_msgs/JointState",
+        "unsupported_fields": [],
+        "notes": []
+      }
+    },
+    {
+      "id": 1,
+      "topic": "io_teleop/robot_info",
+      "schema_name": "std_msgs/msg/String",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 1,
+      "schema_text_bytes": 263,
+      "support": {
+        "status": "decodable",
+        "kind": "std_msgs/String",
+        "unsupported_fields": [],
+        "notes": []
+      }
+    },
+    {
+      "id": 2,
+      "topic": "io_teleop/target_ee_poses",
+      "schema_name": "geometry_msgs/PoseArray",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 6225,
+      "schema_text_bytes": 1520,
+      "support": {
+        "status": "unsupported",
+        "kind": null,
+        "unsupported_fields": [],
+        "notes": [
+          "schema geometry_msgs/PoseArray is not a decoded message"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "topic": "io_teleop/target_gripper_status",
+      "schema_name": "sensor_msgs/JointState",
+      "schema_encoding": "ros2msg",
+      "message_encoding": "cdr",
+      "message_count": 6225,
+      "schema_text_bytes": 1781,
+      "support": {
+        "status": "decodable",
+        "kind": "sensor_msgs/JointState",
+        "unsupported_fields": [],
+        "notes": []
+      }
+    }
+  ],
+  "notes": [
+    "no requested decodable topic; chunk payloads were not read"
+  ]
+}

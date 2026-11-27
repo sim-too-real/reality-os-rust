@@ -1,0 +1,73 @@
+{
+  "schema": "realityos.regression_config/v1",
+  "robot_id": "dual_arx_r5a",
+  "component_ids": ["dual_arx_r5a/left_arm", "dual_arx_r5a/right_arm"],
+  "task_id": "fold_tshirt_on_table",
+  "condition_id": "teleop_livingroom_sample",
+  "recording_class": "external_recording",
+  "semantics_source": "Dataset card https://huggingface.co/datasets/io-intelligence/FoldingTShirt_DualArxR5a_Samples (Apache-2.0) and the episode rosbag2 metadata shipped with livingroom_T-shirt_folding_DualArxR5a_251107_100905_0. Units, joint names, and the command-to-observation relationship are taken from that card. Topic strings are taken from the episode metadata. No operating limit was copied from an unsourced joint datasheet.",
+  "clock": {
+    "domain": "log_time",
+    "compare_header_and_log": false,
+    "note": "Recorder log time is the configured clock. Header stamps are decoded and are not assumed to share this clock."
+  },
+  "units": {
+    "joint_position": "rad",
+    "joint_velocity": "unspecified",
+    "joint_effort": "unspecified",
+    "wrench_force": "unspecified",
+    "wrench_torque": "unspecified",
+    "twist_linear": "unspecified",
+    "twist_angular": "unspecified"
+  },
+  "topics": {
+    "joint_state": ["io_teleop/joint_states", "io_teleop/joint_cmd", "io_teleop/target_gripper_status"]
+  },
+  "joints": [
+    {"name": "left_joint1", "identity": "dual_arx_r5a/left_joint1", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "left_joint2", "identity": "dual_arx_r5a/left_joint2", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "left_joint3", "identity": "dual_arx_r5a/left_joint3", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "left_joint4", "identity": "dual_arx_r5a/left_joint4", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "left_joint5", "identity": "dual_arx_r5a/left_joint5", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "left_joint6", "identity": "dual_arx_r5a/left_joint6", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "left_joint7", "identity": "dual_arx_r5a/left_gripper", "joint_type": "gripper_binary", "position_unit": "open_closed", "position_min": 0.0, "position_max": 1.0, "effort_semantics": "unavailable", "requirement_id": "dataset_card_gripper_encoding"},
+    {"name": "right_joint1", "identity": "dual_arx_r5a/right_joint1", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "right_joint2", "identity": "dual_arx_r5a/right_joint2", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "right_joint3", "identity": "dual_arx_r5a/right_joint3", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "right_joint4", "identity": "dual_arx_r5a/right_joint4", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "right_joint5", "identity": "dual_arx_r5a/right_joint5", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "right_joint6", "identity": "dual_arx_r5a/right_joint6", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
+    {"name": "right_joint7", "identity": "dual_arx_r5a/right_gripper", "joint_type": "gripper_binary", "position_unit": "open_closed", "position_min": 0.0, "position_max": 1.0, "effort_semantics": "unavailable", "requirement_id": "dataset_card_gripper_encoding"}
+  ],
+  "command_observation": {
+    "command_topic": "io_teleop/joint_cmd",
+    "observation_topic": "io_teleop/joint_states",
+    "relationship": "same_joint_names_position",
+    "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1."
+  },
+  "integrity": {
+    "expected_topics": [
+      "/camera_high/color/image_raw/compressed",
+      "/camera_low/color/image_raw/compressed",
+      "/camera_left_wrist/color/image_raw/compressed",
+      "/camera_right_wrist/color/image_raw/compressed",
+      "io_teleop/joint_cmd",
+      "io_teleop/joint_states",
+      "io_teleop/target_gripper_status",
+      "io_teleop/target_ee_poses",
+      "io_teleop/robot_info"
+    ],
+    "max_gap_ns": 100000000
+  },
+  "tracking": {
+    "align_window_ns": 20000000,
+    "require_match": false
+  },
+  "numeric": {
+    "min_samples_for_derivative": 4
+  },
+  "compare": {
+    "alignment": "normalized_time",
+    "align_window_ns": 20000000
+  }
+}

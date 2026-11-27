@@ -1,0 +1,8 @@
+{
+    "note":  "sampled process working set during the check after the effort-claim gate, not an allocator peak",
+    "tool_stdout":  "exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381 wall_ms=912",
+    "sample_interval_ms":  50,
+    "samples":  14,
+    "peak_working_set_bytes":  43257856,
+    "peak_private_bytes":  43458560
+}

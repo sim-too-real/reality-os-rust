@@ -36,6 +36,7 @@ pub mod push_pipeline;
 pub mod qualify;
 pub mod reach_foundation;
 pub mod reduce;
+pub mod regression;
 pub mod resource_discover;
 pub mod resource_qualify;
 pub mod runner;

@@ -9,6 +9,9 @@ Cargo.lock.bak
 Thumbs.db
 runs/
 scratchpad/
+artifacts/external/cache/
+artifacts/external/pyref/
+artifacts/external/**/*.mcap
 *.log
 graphify-out/
 verify-out/

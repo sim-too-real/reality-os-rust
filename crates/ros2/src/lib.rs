@@ -5,8 +5,11 @@
 
 pub mod bag;
 pub mod cdr;
+pub mod cdr_msgs;
 pub mod chain;
 pub mod codec;
+pub mod frame;
+pub mod native;
 
 use realityos_governor::RuntimeTrace;
 use realityos_kernel::DecisionStatus;

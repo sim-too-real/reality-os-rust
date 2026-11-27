@@ -1,0 +1,38 @@
+[
+  {
+    "bytes_read": 18504,
+    "chunks_read": 2,
+    "chunks_skipped": 1,
+    "decoded_joint_samples": 1000,
+    "file_bytes": 36076,
+    "file_sha256": "11e1052472c7f0ba8e5206e13b9906a1ab1f80041a34fe4cea9b345133dd8fb5",
+    "max_chunk_request_bytes": 11625,
+    "max_read_chunk_uncompressed_bytes": 65611,
+    "messages": 1000,
+    "wall_ms": 1
+  },
+  {
+    "bytes_read": 184118,
+    "chunks_read": 16,
+    "chunks_skipped": 1,
+    "decoded_joint_samples": 10000,
+    "file_bytes": 347860,
+    "file_sha256": "6ba6012aef81e409baa85b55a15ff3888dfa6e74e0877b5f99ac451d7cc84498",
+    "max_chunk_request_bytes": 11932,
+    "max_read_chunk_uncompressed_bytes": 65611,
+    "messages": 10000,
+    "wall_ms": 14
+  },
+  {
+    "bytes_read": 1782595,
+    "chunks_read": 157,
+    "chunks_skipped": 1,
+    "decoded_joint_samples": 100000,
+    "file_bytes": 3408192,
+    "file_sha256": "ca71341a5215bd50a9c644fc42e97b12a9bdadf803399efd4fd93ca72488755f",
+    "max_chunk_request_bytes": 11932,
+    "max_read_chunk_uncompressed_bytes": 65611,
+    "messages": 100000,
+    "wall_ms": 127
+  }
+]

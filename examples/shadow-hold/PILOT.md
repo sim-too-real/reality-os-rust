@@ -1,35 +1,45 @@
-# Paid pilot offer — recorded grasp regression
+# Engineering engagement — recorded-data regression
 
-Draft for the founder to send. Nothing in this file has been sent. No customer has agreed to it. The price is an introductory founder offer, not evidence of demand.
+Draft for the founder. Nothing in this file has been sent. No customer has agreed, paid, or supplied a recording under this offer. The prices are experiments, not evidence of demand.
 
-## Offer
+The work is an offline check of a recording the customer already has. It does not command a robot, certify a cell, or guarantee that a failure will be found.
 
-Offline shadow assessment of recorded robot grasps. Reality OS is not offered as a certified safety controller. The pilot does not command hardware, sign a safety case, or change a runtime gate.
+Handling of a recording is agreed before any file is transferred. A confidentiality note, a statement of what will be retained, and a deletion date come first. The customer does not send a bag in order to start that conversation.
 
-**Price:** USD 12,000 fixed when the recordings match the published topic contract. If the first five business days show that the files are outside that contract, the engagement stops and the fee is USD 2,000 for a written gap note.
+## Stage 1 — Limited diagnostic
 
-**Clock:** 15 business days after both recordings and the requirements sheet arrive.
+One recording, one question, and a written report.
 
-## Inputs the customer supplies
+Scope is whatever the current `realityos-shadow inspect` and `check` path can read: native ROS 2 MCAP with the message types and the configuration rules in `examples/shadow-hold/USAGE.md`. Camera payloads are not decoded. A topic name is not treated as a unit, a force direction, or proof that a check applies.
 
-1. Up to two ROS 2 MCAP recordings, each with `provenance.json` declaring `simulated_recording`, `synthetic_fixture`, or `physical_recording`.
-2. Topics, when the bag follows the sample contract: `/grasp/post_close/<finger>/normal_force`, `actuator_effort`, and `contact_wrench`, encoded `cdr` with `ros2msg` schemas `std_msgs/msg/Float64` and `geometry_msgs/msg/WrenchStamped`.
-3. A requirements sheet: object weight, the friction lower bound to screen, actuator cap if it differs from the sample 1.95 N, and one named discrepancy or regression question tied to those recordings.
-4. The customer's current manual or script result for that same question, if they have one.
+The report can say that a configured limit was exceeded, that a check is inconclusive, or that the recording cannot support the question. It does not promise that the cause of a bad cycle will be found.
 
-A declared `physical_recording` stays a declaration. The report does not certify that a physical measurement occurred.
+Price hypothesis: USD 500–1,500, fixed before the file is sent, for one recording and one question. If the file is outside what the tool can read, the deliverable is the inspection of channels and the list of unavailable checks, and the fee stays inside that range only when that limit was stated up front.
 
-## Outputs
+Clock hypothesis: ten business days after the handling agreement and the file are both in hand.
 
-1. `EVIDENCE_REPORT.md` and `EVIDENCE_REPORT.json` for each recording.
-2. The scalar screen and the direction screen, and whether they disagree.
-3. A short note of messages that were ignored or that failed the contract.
-4. The gap note described above, if the files are outside the contract.
+## Stage 2 — Paid implementation pilot
 
-## Acceptance
+A fixed-scope integration of the regression check into a workflow the customer already runs.
 
-The customer accepts or rejects in writing within 10 business days of delivery. Acceptance means the report reproduces the named recorded outcome, or it states a specific insufficiency in the recording that the customer agrees is accurate. Silence is not acceptance. Rejection for a reason outside the named question does not by itself create a rework obligation.
+Acceptance is agreed in writing before work starts. A usable acceptance set is:
 
-## Out of scope
+- The customer's topics are read with a configuration they can re-run, without renaming those topics.
+- Two recordings of the same named task and condition produce a compare report whose findings cite requirement ids.
+- Exit status separates a requirement violation, an unsupported check, and a tool error.
+- A check that lacks a unit, a joint identity, or a permitted limit stays unavailable.
 
-On-robot deployment, controller changes, safety certification, ISO 10218 or ISO 13849 evidence, new robot bring-up, and more than two recordings.
+Price hypothesis: USD 2,000–5,000 for that bounded integration. A larger cell, a non-MCAP log, or a qualified contact model is a different scope and is not included at this price.
+
+## Stage 3 — Recurring checks or a software license
+
+Offered only after a customer has repeated the same check often enough that a one-off report is the wrong shape. That can be a maintained configuration, more rules, or a license for the local tool. It is not offered as a starting package.
+
+Price hypothesis, only where the customer's value and the integration cost justify it: USD 8,000–15,000 for a broader engineering integration. This is not a list price and it is not evidence that anyone will pay it.
+
+## What is not offered
+
+- Industrial safety certification, ISO 10218, or ISO 13849 evidence.
+- Live hardware authority, controller changes, or a claim that the tool witnessed the robot.
+- Guaranteed detection of failures, or a performance number beyond a measured recording.
+- A requirement that the customer rename topics or convert a bag into a private format before the first conversation.
