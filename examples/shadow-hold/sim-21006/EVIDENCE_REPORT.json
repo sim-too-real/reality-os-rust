@@ -1,0 +1,67 @@
+{
+  "schema": "realityos.shadow_hold_evidence_report/v1",
+  "classification": "OFFLINE_RECORDED_DATA_CHECK; NOT_A_SAFETY_CONTROLLER; NOT_ADMITTED",
+  "trial_id": "v7:grasp_fixture:arm_gripper_lift:pinch_grasp_lift:21006:21",
+  "recording_class": "simulated_recording",
+  "tool_confirmed_physical_measurement": false,
+  "prediction": {
+    "decision": "refuse_lift",
+    "refuse_reasons": [
+      "saturated_horizontal_pinch_negligible_vertical_share"
+    ],
+    "scalar_capacity_proxy_n": 2.6275748468201185,
+    "scalar_proxy_to_weight_ratio": 1.1987266466916617,
+    "post_close_vertical_force_n": -0.0004051744164383015,
+    "post_close_force_vertical_fraction": 0.00010341992536075545,
+    "post_close_net_moment_norm_nm": 0.017340172873914494,
+    "actuator_peak_n": 1.95,
+    "actuator_utilization": 1.0,
+    "contact_wrench_count": 4
+  },
+  "scalar_baseline": {
+    "method": "manual scalar: mu_lower * sum(normal_force) compared with object weight",
+    "decision": "accept_lift",
+    "scalar_capacity_proxy_n": 2.6275748468201185,
+    "would_accept": true,
+    "disagrees_with_shadow": true
+  },
+  "recorded_observation": {
+    "schema": "realityos.shadow_hold_provenance/v1",
+    "recording_class": "simulated_recording",
+    "trial_id": "v7:grasp_fixture:arm_gripper_lift:pinch_grasp_lift:21006:21",
+    "source_kind": "frozen_mujoco_episode",
+    "source_result_sha256": "6A920F0544ABAFBE26D366D0CB5D1F228F03D7C70FABB45872A0AEBFE55B00C9",
+    "source_freeze_sha256": "30A1CC816BA4BA65358152776C04B1EC71809C8DDBA0650BDA73D9A1B7FBD3B9",
+    "source_trial_input_sha256": "2E997A30E7154AB6CC771971031C52E2B0DD617069B8EA55B621E6BAE14C670A",
+    "observed_outcome": "action_failed",
+    "observed_first_lift_vertical_force_n": 1.2945332444700335,
+    "observed_first_lift_supports_weight": false,
+    "observation_note": "Copied from the frozen MuJoCo episode. Not a physical measurement and not recomputed as a new simulation."
+  },
+  "known_discrepancy": {
+    "id": "scalar_false_accept_21006",
+    "detected": true,
+    "basis": "Scalar mu*normal accepts the frozen simulated trial, the recorded first lift does not support object weight, and the post-close direction check refuses the saturated horizontal pinch."
+  },
+  "diagnosis": [
+    "A scalar friction check would accept this grasp. The post-close wrench direction does not.",
+    "Actuator utilization 1.000000 is at the 0.98 saturation screen and the vertical force share 0.000103 is below 0.15.",
+    "The bag's recorded observation says the first lift did not support object weight. That observation is carried in provenance; this check did not resimulate the lift."
+  ],
+  "ignored_topics": [],
+  "check_duration_ns": 576100,
+  "authority": {
+    "admission_status": "NOT_ADMITTED",
+    "authorizes_hardware": false,
+    "metal": false,
+    "shop_release": false,
+    "viewport_admits": false
+  },
+  "limits": [
+    "Offline shadow assessment of a recorded post-close sample. It does not command the robot.",
+    "Not a certified safety function, not ISO 10218 evidence, and not a metal or shop release.",
+    "recording_class is a declaration stored with the bag. This tool never confirms a physical measurement.",
+    "Simulated, synthetic, and physical declarations stay distinct. A synthetic fixture is not trial 21006.",
+    "Thresholds are the frozen screening rule (actuator cap 1.95 N, utilization 0.98, vertical fraction 0.15), not a measured friction model."
+  ]
+}

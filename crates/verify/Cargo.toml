@@ -16,6 +16,7 @@ realityos-session.workspace = true
 realityos-physics.workspace = true
 realityos-semantics.workspace = true
 realityos-reasoner-bridge.workspace = true
+realityos-ros2.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 thiserror.workspace = true

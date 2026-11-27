@@ -3,6 +3,8 @@
 //! Product path is RuntimeGovernor. This crate publishes veto/status shapes
 //! so a future rclrs node can wrap the gate without owning authority.
 
+pub mod bag;
+pub mod cdr;
 pub mod chain;
 pub mod codec;
 

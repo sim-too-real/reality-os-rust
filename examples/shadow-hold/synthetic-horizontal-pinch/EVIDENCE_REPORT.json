@@ -1,0 +1,66 @@
+{
+  "schema": "realityos.shadow_hold_evidence_report/v1",
+  "classification": "OFFLINE_RECORDED_DATA_CHECK; NOT_A_SAFETY_CONTROLLER; NOT_ADMITTED",
+  "trial_id": "synthetic:horizontal_pinch",
+  "recording_class": "synthetic_fixture",
+  "tool_confirmed_physical_measurement": false,
+  "prediction": {
+    "decision": "refuse_lift",
+    "refuse_reasons": [
+      "saturated_horizontal_pinch_negligible_vertical_share"
+    ],
+    "scalar_capacity_proxy_n": 3.2,
+    "scalar_proxy_to_weight_ratio": 1.6,
+    "post_close_vertical_force_n": 0.0,
+    "post_close_force_vertical_fraction": 0.0,
+    "post_close_net_moment_norm_nm": 0.0,
+    "actuator_peak_n": 1.95,
+    "actuator_utilization": 1.0,
+    "contact_wrench_count": 2
+  },
+  "scalar_baseline": {
+    "method": "manual scalar: mu_lower * sum(normal_force) compared with object weight",
+    "decision": "accept_lift",
+    "scalar_capacity_proxy_n": 3.2,
+    "would_accept": true,
+    "disagrees_with_shadow": true
+  },
+  "recorded_observation": {
+    "schema": "realityos.shadow_hold_provenance/v1",
+    "recording_class": "synthetic_fixture",
+    "trial_id": "synthetic:horizontal_pinch",
+    "source_kind": "constructed_fixture",
+    "source_result_sha256": null,
+    "source_freeze_sha256": null,
+    "source_trial_input_sha256": null,
+    "observed_outcome": null,
+    "observed_first_lift_vertical_force_n": null,
+    "observed_first_lift_supports_weight": null,
+    "observation_note": "Constructed numbers for the checker. Not a robot recording and not trial 21006."
+  },
+  "known_discrepancy": {
+    "id": "scalar_false_accept_21006",
+    "detected": false,
+    "basis": "Synthetic fixture. It is not a recorded robot failure and it is not trial 21006."
+  },
+  "diagnosis": [
+    "A scalar friction check would accept this grasp. The post-close wrench direction does not.",
+    "Actuator utilization 1.000000 is at the 0.98 saturation screen and the vertical force share 0.000000 is below 0.15."
+  ],
+  "ignored_topics": [],
+  "check_duration_ns": 1025100,
+  "authority": {
+    "admission_status": "NOT_ADMITTED",
+    "authorizes_hardware": false,
+    "metal": false,
+    "shop_release": false,
+    "viewport_admits": false
+  },
+  "limits": [
+    "Offline shadow assessment of a recorded post-close sample. It does not command the robot.",
+    "Not a certified safety function, not ISO 10218 evidence, and not a metal or shop release.",
+    "recording_class is a declaration stored with the bag. This tool never confirms a physical measurement.",
+    "Simulated, synthetic, and physical declarations stay distinct. A synthetic fixture is not trial 21006.",
+    "Thresholds are the frozen screening rule (actuator cap 1.95 N, utilization 0.98, vertical fraction 0.15), not a measured friction model."
+  ]
+}

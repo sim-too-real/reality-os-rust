@@ -1,0 +1,17 @@
+{
+  "schema": "realityos.shadow_hold_requirements/v1",
+  "trial_id": "v7:grasp_fixture:arm_gripper_lift:pinch_grasp_lift:21006:21",
+  "object_weight_n": 2.1919716676624335,
+  "friction_mu_lower": 0.6741190656824732,
+  "actuator_cap_n": 1.95,
+  "vertical_fraction_min": 0.15,
+  "actuator_util_refuse": 0.98,
+  "recording_class": "simulated_recording",
+  "authority": {
+    "admission_status": "NOT_ADMITTED",
+    "authorizes_hardware": false,
+    "metal": false,
+    "shop_release": false,
+    "viewport_admits": false
+  }
+}

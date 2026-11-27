@@ -1,0 +1,49 @@
+{
+  "schema": "realityos.shadow_hold_manual_rows/v1",
+  "recording_class": "synthetic_fixture",
+  "trial_id": "synthetic:vertical_hold",
+  "fingers": [
+    {
+      "finger": "finger_l",
+      "normal_force_n": 3.0,
+      "actuator_effort_n": [
+        0.4
+      ],
+      "contact_force_n": [
+        [
+          0.1,
+          0.0,
+          2.0
+        ]
+      ],
+      "contact_torque_nm": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "finger": "finger_r",
+      "normal_force_n": 3.0,
+      "actuator_effort_n": [
+        0.4
+      ],
+      "contact_force_n": [
+        [
+          0.1,
+          0.0,
+          2.0
+        ]
+      ],
+      "contact_torque_nm": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  ]
+}

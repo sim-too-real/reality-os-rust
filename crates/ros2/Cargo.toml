@@ -11,6 +11,8 @@ readme = false
 realityos-kernel.workspace = true
 realityos-governor.workspace = true
 serde.workspace = true
+serde_json.workspace = true
+mcap = { version = "0.24.0", default-features = false }
 
 [lints]
 workspace = true

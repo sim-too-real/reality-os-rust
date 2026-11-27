@@ -43,6 +43,7 @@ pub mod scenario;
 #[cfg(test)]
 mod self_correction;
 pub mod semantics_map;
+pub mod shadow_hold;
 pub mod task;
 #[cfg(test)]
 mod test_support;
