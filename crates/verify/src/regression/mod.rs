@@ -1146,7 +1146,7 @@ mod exit_tests {
         );
         assert_eq!(exit_status(&[confirmed], false), 3);
         let unsupported = check("unavailable", Vec::new());
-        assert_eq!(exit_status(&[unsupported.clone()], false), 0);
+        assert_eq!(exit_status(std::slice::from_ref(&unsupported), false), 0);
         assert_eq!(exit_status(&[unsupported], true), 5);
         assert_eq!(
             compare_exit_status(

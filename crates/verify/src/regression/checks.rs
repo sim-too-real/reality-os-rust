@@ -78,7 +78,7 @@ fn integrity(config: &Config, inspection: &Inspection, decoded: &DecodedRecordin
             "mcap recorder sequence".into(),
             "decoded std_msgs/String payloads".into(),
         ],
-        "Applicability of a gap or sequence finding requires the configured clock or the recorder sequence. A topic name is not used as a sensor-health signal.".into(),
+        "Applicability of a gap or sequence finding requires the configured clock or the recorder sequence. A topic name is not used as a sensor-health signal.",
     );
     check.threshold_source =
         if config.integrity.max_gap_ns.is_some() || config.integrity.stale_ns.is_some() {
@@ -541,8 +541,7 @@ fn motion(config: &Config, decoded: &DecodedRecording) -> CheckReport {
             "configured joint identities".into(),
             "joint state position, velocity, and effort fields".into(),
         ],
-        "Limits apply only where the config names the joint, the unit, and the numeric bound."
-            .into(),
+        "Limits apply only where the config names the joint, the unit, and the numeric bound.",
     );
     check.threshold_source = "joints[].position_min, position_max, velocity_abs_max, effort_abs_max, tracking.position_residual_max, numeric.accel_abs_max, numeric.jerk_abs_max".into();
     check.limitations.extend([
@@ -2007,7 +2006,7 @@ fn contact(config: &Config, decoded: &DecodedRecording, path: &Path) -> CheckRep
             "shadow hold profile when configured".into(),
             "wrench samples whose measurement role is configured".into(),
         ],
-        "Per-finger force direction is used only for the frozen shadow-hold finger sample. A wrist wrench without a qualified contact model does not receive that screen.".into(),
+        "Per-finger force direction is used only for the frozen shadow-hold finger sample. A wrist wrench without a qualified contact model does not receive that screen.",
     );
     check.threshold_source =
         "shadow_hold requirements, or wrenches[].force_abs_max and torque_abs_max".into();
@@ -2772,7 +2771,7 @@ fn command(config: &Config, decoded: &DecodedRecording) -> CheckReport {
             "optional command id topic".into(),
             "CommandLedger duplicate command id rule".into(),
         ],
-        "CommandLedger::check reports replayed command_id only when the same non-empty command id is presented again. Repeated joint targets without an id are not that condition and are not described as replay attacks.".into(),
+        "CommandLedger::check reports replayed command_id only when the same non-empty command id is presented again. Repeated joint targets without an id are not that condition and are not described as replay attacks.",
     );
     check.threshold_source = "trajectory time_from_start monotonicity; CommandLedger duplicate id rule when command ids are present".into();
     check.limitations.push(
@@ -3580,7 +3579,7 @@ pub fn joint_position_fingerprint(samples: &[JointSample]) -> String {
             hasher.update([0]);
         }
         for value in &sample.position {
-            hasher.update(&value.to_le_bytes());
+            hasher.update(value.to_le_bytes());
         }
     }
     hex::encode(hasher.finalize())
@@ -3602,7 +3601,7 @@ pub fn pose_array_fingerprint(samples: &[PoseSample]) -> String {
         hasher.update([0]);
         for pose in &sample.poses {
             for value in pose.position.iter().chain(pose.orientation_xyzw.iter()) {
-                hasher.update(&value.to_le_bytes());
+                hasher.update(value.to_le_bytes());
             }
         }
     }

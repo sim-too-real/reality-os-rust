@@ -706,7 +706,7 @@ fn bench_one_size(dir: &Path, messages: u32) -> Result<serde_json::Value, String
             Ok((working, private)) => (Some(*working), Some(*private), None),
             Err(err) => (None, None, Some(err.as_str())),
         };
-        return Ok(serde_json::json!({
+        Ok(serde_json::json!({
             "messages": messages,
             "decoded_joint_samples": read.decoded.joints.len(),
             "file_bytes": bytes.len(),
@@ -721,7 +721,7 @@ fn bench_one_size(dir: &Path, messages: u32) -> Result<serde_json::Value, String
             "memory_error": memory_error,
             "memory_note": "This process decoded only this size. working_set_bytes and private_bytes are sampled after the decode returns, while the file bytes and decoded samples are still held. This is not an allocator peak and not a fleet measurement. wall_ms uses a 1 ms timer. A value of 0 is that timer's floor, not a measured sub-millisecond decode.",
             "file_sha256": file_sha256,
-        }));
+        }))
     }
 }
 
