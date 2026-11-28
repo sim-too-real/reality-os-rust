@@ -38,6 +38,8 @@ A clean extract of the downloaded Windows zip, outside this repository, took 138
 
 The downloaded glibc archive was extracted inside Ubuntu 24.04. `ldd` showed `libgcc_s.so.1`, `libc.so.6`, and `/lib64/ld-linux-x86-64.so.2`. `version` printed `realityos-shadow 0.1.0` and exited 0. The observe check exited 0, and the effort and compare checks exited 3. The three evidence hashes matched the Windows run above. The tool's own timer reported `wall_ms=0` on these one-sample files, which is that timer's 1 ms floor.
 
+The downloaded musl archive was extracted in the same Ubuntu 24.04 container. The executable was 4531104 bytes, SHA-256 `d33a9ecce38c592be215030361ad6ab938039ca1d339b5745f153b215197a6f3`. `version` printed `realityos-shadow 0.1.0` and exited 0. The observe check exited 0, and the effort and compare checks exited 3. The three evidence hashes matched the Windows and glibc runs.
+
 The executable includes the Rust standard library and the crates it was linked with. It is not a claim of zero dependencies, and it is not a 5 MB binary.
 
 `cargo tree -p realityos-verify --edges normal --depth 1` lists the direct dependencies: the in-repo Reality OS crates, plus `hex` 0.4.3, `rand` 0.8.8, `rayon` 1.12.0, `serde` 1.0.229, `serde_json` 1.0.151, `serde_yaml` 0.9.34, `sha2` 0.10.9, and `thiserror` 2.0.20. `realityos-ros2` depends on `mcap` 0.24.0 with its `zstd` and `lz4` features. Those compression crates are transitive. The repository license is MIT. Third-party crates keep the licenses in their own crates.
