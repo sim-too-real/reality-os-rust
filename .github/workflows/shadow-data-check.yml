@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.95.0
       - name: regression tests
-        run: cargo test -p realityos-verify --lib regression::
+        run: 'cargo test -p realityos-verify --lib regression::'
       # Exit 5 is an unfinished strict check. A job that continues after that
       # status would treat a requested but incomplete check as success.
       - name: strict incomplete check is not success
