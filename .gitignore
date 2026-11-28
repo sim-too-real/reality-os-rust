@@ -23,6 +23,7 @@ artifacts/external/sources/
 artifacts/external/realityos-shadow-*
 *.log
 graphify-out/
+docs/models/states/
 verify-out/
 robots/external/.cache/
 robots/external/**/.cache/
