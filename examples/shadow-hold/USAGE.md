@@ -79,6 +79,33 @@ Both recordings are checked with the same config. The comparison aligns them by 
 
 A non-finite position, velocity, effort, pose, twist, or wrench component is not a measured value. The envelope, residual, and comparison are not computed from the other samples. A missing unit, frame, or identity is not invented. A bound that needs that field is not applied, and the check stays available. The check is unavailable when its input was not configured, and inconclusive when that input cannot be finished.
 
+## Batch
+
+```
+realityos-shadow batch DATASET --config CONFIG --out DIR
+realityos-shadow batch DATASET --config CONFIG --out DIR --strict
+```
+
+`DATASET` is a directory. Every `*.mcap` file in that directory, and not in subdirectories, is checked in its own process. `DIR/BATCH_SUMMARY.json` and `DIR/BATCH_SUMMARY.md` list file size, exit class, decoded messages, child wall time, sampled working set, and the dataset-use verdict when one was requested. The median and maximum are this run. They are not a guaranteed episodes-per-minute rate. A sampled working set is not an allocator peak. `max_read_chunk_uncompressed_bytes` is the largest decompressed chunk selected for reading, not the memory retained for observations.
+
+`--strict` exits 5 when a requested check is unavailable or inconclusive. A workflow that ignores that status treats an unfinished check as success. Do not do that.
+
+## Dataset use
+
+`dataset_use.intended_use` asks for one named use. The verdict is `suitable`, `suitable_with_limitations`, `requires_investigation`, `incompatible`, or `insufficient_evidence`. There is no universal quality score. `incompatible` is a requirement violation for that use. `requires_investigation` and `insufficient_evidence` leave the check inconclusive, so `--strict` exits 5. An empty `intended_use` does not add the check.
+
+Recognized evidence tokens are `joint_position`, `joint_velocity`, `joint_effort`, `wrench`, `camera_capture_timestamp`, `outcome_label`, and `header_log_relationship`. An all-zero velocity or effort field is not a sensor-fault finding. Camera payloads are not decoded, so a request for capture timestamps stays insufficient and is not called vision-action alignment. A task string is not an outcome label.
+
+An effort claim is applied only when the import hash matches `evidence_sha256`, the component identity matches the joint, and the rights are `local_engineering_use`. The `applicable` flag is not trusted. When `original_evidence_path` is set, that file is hashed and must match `original_evidence_sha256`.
+
+## Resampled rows
+
+```
+realityos-shadow adapt-state-rows ROWS.json --out FILE.mcap
+```
+
+`ROWS.json` is `realityos.resampled_state_rows/v1`. This writes joint state and wrench messages from columns that were already extracted. It does not assign units, and the result is not the original bag.
+
 ## Size benchmark
 
 ```

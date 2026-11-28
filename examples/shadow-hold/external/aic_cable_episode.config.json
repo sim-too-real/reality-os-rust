@@ -1,0 +1,51 @@
+{
+  "schema": "realityos.regression_config/v1",
+  "robot_id": "ur5e_aic_gazebo",
+  "component_ids": ["ur5e_aic_gazebo/arm"],
+  "task_id": "insert_grasped_connector",
+  "condition_id": "lerobot_episode_000000_resample",
+  "recording_class": "external_recording_resampled",
+  "semantics_source": "shu4dev/aic-cable-insertion_sample info.json observation.state names. Apache-2.0. The parquet is a 20 Hz LeRobot resample, not the original ROS 2 bag. info.json does not state joint or wrench units.",
+  "clock": {
+    "domain": "log_time",
+    "compare_header_and_log": false,
+    "note": "Log time is the LeRobot timestamp converted to nanoseconds by the adapter. The header was written from that same timestamp. Neither is the original bag capture clock."
+  },
+  "units": {
+    "joint_position": "unspecified",
+    "joint_velocity": "unspecified",
+    "joint_effort": "unspecified",
+    "wrench_force": "unspecified",
+    "wrench_torque": "unspecified",
+    "pose_position": "unspecified"
+  },
+  "topics": {
+    "joint_state": ["/joint_states"],
+    "wrench_stamped": ["/wrench"]
+  },
+  "joints": [
+    {"name": "joint_0", "identity": "ur5e_aic_gazebo/joint_0", "joint_type": "revolute", "position_unit": "unspecified", "effort_semantics": "unavailable"},
+    {"name": "joint_1", "identity": "ur5e_aic_gazebo/joint_1", "joint_type": "revolute", "position_unit": "unspecified", "effort_semantics": "unavailable"},
+    {"name": "joint_2", "identity": "ur5e_aic_gazebo/joint_2", "joint_type": "revolute", "position_unit": "unspecified", "effort_semantics": "unavailable"},
+    {"name": "joint_3", "identity": "ur5e_aic_gazebo/joint_3", "joint_type": "revolute", "position_unit": "unspecified", "effort_semantics": "unavailable"},
+    {"name": "joint_4", "identity": "ur5e_aic_gazebo/joint_4", "joint_type": "revolute", "position_unit": "unspecified", "effort_semantics": "unavailable"},
+    {"name": "joint_5", "identity": "ur5e_aic_gazebo/joint_5", "joint_type": "revolute", "position_unit": "unspecified", "effort_semantics": "unavailable"}
+  ],
+  "wrenches": [
+    {
+      "topic": "/wrench",
+      "frame_id": "unspecified",
+      "measurement": "recorded_wrist_wrench_columns",
+      "qualified_contact_model": false
+    }
+  ],
+  "integrity": {
+    "expected_topics": ["/joint_states", "/wrench"]
+  },
+  "dataset_use": {
+    "intended_use": "review_simulated_insertion_wrench",
+    "required_topics": ["/joint_states", "/wrench"],
+    "required_evidence": ["joint_position", "wrench"],
+    "notes": "The episode task text is an instruction, not a measured success or failure. No force limit is applied because the unit is unspecified."
+  }
+}

@@ -1,0 +1,44 @@
+These lines are the tool's own stdout from the current binaries. Windows paths are relative to the repository. Linux paths were read through the WSL 9p mount of C:\, so those wall times are not a native-disk rate.
+
+Windows target\release\realityos-shadow.exe
+realityos-shadow 0.1.0
+
+check artifacts\external\cache\livingroom_T-shirt_folding_DualArxR5a_251107_100905_0.mcap --config examples\shadow-hold\external\folding_dual_arx_r5a.config.json --out artifacts\external\reports\folding-episode-current
+exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381 wall_ms=443
+
+check artifacts\external\cache\livingroom_T-shirt_folding_DualArxR5a_251107_180722_0.mcap --config examples\shadow-hold\external\folding_dual_arx_r5a.config.json --out artifacts\external\reports\folding-episode-180722
+exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=4c7499a04a54ae139ff54ae577788f268a04c784d99cd64ebf81311c090cbd45 wall_ms=436
+
+compare the two files above, same config, --out artifacts\external\reports\folding-cross-episode
+exit_code=0 exit_class=completed_no_requirement_violation comparison_findings=0 baseline=e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381 candidate=4c7499a04a54ae139ff54ae577788f268a04c784d99cd64ebf81311c090cbd45
+
+batch artifacts\external\dualarx --config examples\shadow-hold\external\folding_dual_arx_r5a.config.json --out artifacts\external\reports\dualarx-batch
+exit_code=0 recordings=2 median_child_wall_ms=445 max_child_wall_ms=469 total_child_wall_ms=891
+
+check artifacts\external\cache\aic-cable\episode_000000.mcap --config examples\shadow-hold\external\aic_cable_episode.config.json --out artifacts\external\reports\aic-cable-episode-000000
+exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=5f7efe1157a9268d179703266cbde4fdd0882d869b95e952c7e129d617653cee wall_ms=16
+
+check the 180722 file --config examples\shadow-hold\external\folding_dual_arx_r5a_use.config.json --out artifacts\external\reports\folding-episode-180722-use --strict
+exit_code=5 exit_class=strict_inconclusive violations=0 anomalies=0 sha256=4c7499a04a54ae139ff54ae577788f268a04c784d99cd64ebf81311c090cbd45 wall_ms=446
+
+check artifacts\external\cache\festo-8022568-drive.mcap --config examples\shadow-hold\external\festo_8022568_drive_noclaim.config.json --out artifacts\external\reports\festo-drive-noclaim
+exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=88f505b65cddd48e599c106e74c380b2867b150eac15dafe61990bb3119b8fa0 wall_ms=2
+
+check artifacts\external\cache\festo-8022568-drive.mcap --config examples\shadow-hold\external\festo_8022568_drive.config.json --out artifacts\external\reports\festo-drive-claim
+exit_code=3 exit_class=requirement_violation violations=1 anomalies=0 sha256=88f505b65cddd48e599c106e74c380b2867b150eac15dafe61990bb3119b8fa0 wall_ms=4
+
+Linux artifacts/external/realityos-shadow-linux
+realityos-shadow 0.1.0
+
+check /mnt/host/c/projects/reality-os-rust/artifacts/external/cache/livingroom_T-shirt_folding_DualArxR5a_251107_100905_0.mcap --config /mnt/host/c/projects/reality-os-rust/examples/shadow-hold/external/folding_dual_arx_r5a.config.json --out /mnt/host/c/projects/reality-os-rust/artifacts/external/reports/folding-episode-linux
+exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381 wall_ms=3887
+
+check /mnt/host/c/projects/reality-os-rust/artifacts/external/cache/livingroom_T-shirt_folding_DualArxR5a_251107_180722_0.mcap --config /mnt/host/c/projects/reality-os-rust/examples/shadow-hold/external/folding_dual_arx_r5a.config.json --out /mnt/host/c/projects/reality-os-rust/artifacts/external/reports/folding-episode-180722-linux
+exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=4c7499a04a54ae139ff54ae577788f268a04c784d99cd64ebf81311c090cbd45 wall_ms=3911
+
+The two lines above read the files through the 9p mount. The same binary then checked copies on the Linux filesystem:
+check /tmp/shadow-data/a.mcap --config /tmp/shadow-data/config.json --out /tmp/shadow-data/out-a
+exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381 wall_ms=423
+
+check /tmp/shadow-data/b.mcap --config /tmp/shadow-data/config.json --out /tmp/shadow-data/out-b
+exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=4c7499a04a54ae139ff54ae577788f268a04c784d99cd64ebf81311c090cbd45 wall_ms=406

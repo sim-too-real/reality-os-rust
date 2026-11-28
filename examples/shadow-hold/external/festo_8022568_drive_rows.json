@@ -1,0 +1,14 @@
+{
+  "schema": "realityos.resampled_state_rows/v1",
+  "joint_names": ["drive"],
+  "note": "One synthetic sample at 3 Nm so a sourced 2 Nm drive-torque limit can change the check. This is not a DualArx recording and not a measurement of the Festo cylinder.",
+  "rows": [
+    {
+      "t_ns": 1000000000,
+      "position": [0.0],
+      "force": [0.0, 0.0, 0.0],
+      "torque": [0.0, 0.0, 0.0],
+      "effort": [3.0]
+    }
+  ]
+}

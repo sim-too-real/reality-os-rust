@@ -1,0 +1,45 @@
+{
+  "schema": "realityos.regression_config/v1",
+  "robot_id": "festo_esbf_bs_32_400_10p",
+  "task_id": "drive_torque_screen",
+  "condition_id": "synthetic_sample_above_datasheet",
+  "recording_class": "synthetic_fixture",
+  "semantics_source": "Festo data sheet ESBF-BS-32-400-10P part 8022568, public PDF retrieved 2026-11-28. Max. drive torque 2 Nm. Ambient temperature 0 C to 60 C. Duty cycle 100%. The limit is not reused for another machine.",
+  "clock": {"domain": "log_time"},
+  "units": {
+    "joint_position": "rad",
+    "joint_effort": "nm"
+  },
+  "topics": {"joint_state": ["/joint_states"]},
+  "joints": [
+    {
+      "name": "drive",
+      "identity": "festo/8022568/drive",
+      "joint_type": "revolute",
+      "position_unit": "rad",
+      "effort_semantics": "unavailable",
+      "requirement_id": "festo_8022568_max_drive_torque",
+      "effort_claim": {
+        "schema": "ed.local-limit-claim/v1",
+        "project_id": "realityos-shadow-local",
+        "decision_subject": "festo/8022568/drive",
+        "component_identity": "festo/8022568/drive",
+        "quantity": "effort",
+        "unit": "nm",
+        "value": 2.0,
+        "uncertainty_note": "The sheet prints Max. drive torque 2 Nm and does not print a separate uncertainty interval.",
+        "rights_permitted_use": "local_engineering_use",
+        "source_id": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/DataSheet/EN_GB/8022568.pdf",
+        "source_revision": "datasheet-text-extracted-2026-11-28",
+        "evidence_sha256": "8464238a84543bb35a67922b24a5c7a8d7d1927bf31e8dc60a4d3371f20b5307",
+        "original_evidence_sha256": "623a39059e0e27a58dd0e8fb606516657ccc111cbbe6d6ecc91c6df263acf27b",
+        "applicable": false,
+        "conflicts": [],
+        "reason": "ignored; the checker recomputes applicability",
+        "applicability_note": "ESBF-BS-32-400-10P max drive torque at ambient 0 C to 60 C and duty cycle 100%. Not a limit for any other robot.",
+        "original_evidence_path": "artifacts/external/sources/festo-8022568.pdf"
+      }
+    }
+  ],
+  "integrity": {"expected_topics": ["/joint_states"]}
+}

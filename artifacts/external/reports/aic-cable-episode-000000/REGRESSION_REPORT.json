@@ -1,0 +1,522 @@
+{
+  "schema": "realityos.regression_report/v1",
+  "classification": "OFFLINE_RECORDED_DATA_CHECK; NOT_A_SAFETY_CONTROLLER; NOT_ADMITTED; NOT_A_PHYSICAL_MEASUREMENT",
+  "tool_confirmed_physical_measurement": false,
+  "robot_id": "ur5e_aic_gazebo",
+  "task_id": "insert_grasped_connector",
+  "condition_id": "lerobot_episode_000000_resample",
+  "recording_class": "external_recording_resampled",
+  "recording_sha256": "5f7efe1157a9268d179703266cbde4fdd0882d869b95e952c7e129d617653cee",
+  "config_sha256": "e7493473e9f92777aa9527ea0c3bbbb3a5fb80355650584e876b388a60da68f3",
+  "evidence_sha256": "e22370f8e9eb65f19a6d864fd500b1d668da4f56c5f1ef558bbe90c56ddcdb16",
+  "exit_class": "completed_no_requirement_violation",
+  "inspection": {
+    "profile": "ros2",
+    "library": "realityos-ros2-native/v1",
+    "summary_present": true,
+    "start_time_ns": 0,
+    "end_time_ns": 100839241028,
+    "duration_ns": 100839241028,
+    "message_count": 1372,
+    "chunk_count": 4,
+    "compression": [
+      "zstd"
+    ],
+    "max_uncompressed_chunk_bytes": 65729,
+    "max_compressed_chunk_bytes": 15402,
+    "channels": [
+      {
+        "id": 1,
+        "topic": "/joint_states",
+        "schema_name": "sensor_msgs/msg/JointState",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 686,
+        "schema_text_bytes": 252,
+        "support": {
+          "status": "decodable",
+          "kind": "sensor_msgs/JointState",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      },
+      {
+        "id": 2,
+        "topic": "/wrench",
+        "schema_name": "geometry_msgs/WrenchStamped",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 686,
+        "schema_text_bytes": 59,
+        "support": {
+          "status": "decodable",
+          "kind": "geometry_msgs/WrenchStamped",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      }
+    ],
+    "notes": []
+  },
+  "fingerprints": {
+    "/joint_states": "ed4367db79988c0c17672ae6cc6bb1018e26b1b2b1ed385e857196ca52584705"
+  },
+  "checks": [
+    {
+      "id": "recording_integrity",
+      "inputs": [
+        "channel summary",
+        "configured clock",
+        "mcap recorder sequence",
+        "decoded std_msgs/String payloads"
+      ],
+      "assumptions": [
+        "Applicability of a gap or sequence finding requires the configured clock or the recorder sequence. A topic name is not used as a sensor-health signal."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "timestamps use the configured log_time clock",
+      "threshold_source": "no gap or stale bound was configured",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "/joint_states",
+          "name": "header_vs_log",
+          "value": {
+            "bound_applied": false,
+            "drift_note": "Drift is the late-half median minus the early-half median in log-time order. It is not a proven clock correction and it is not sensor latency.",
+            "early_median_header_minus_log_ns": 0.0,
+            "header_absent": 0,
+            "header_minus_log_ns": 0,
+            "header_offset_drift_ns": 0.0,
+            "late_median_header_minus_log_ns": 0.0,
+            "log_time_ns": 0,
+            "max_abs_delta_ns": 0,
+            "max_header_minus_log_ns": 0,
+            "median_header_minus_log_ns": 0.0,
+            "min_header_minus_log_ns": 0,
+            "samples": 686
+          }
+        },
+        {
+          "subject": "/joint_states",
+          "name": "interval_span_ns",
+          "value": {
+            "max_interval_ns": 215129852,
+            "min_positive_interval_ns": 76983928,
+            "note": "These are intervals on the configured clock. A short interval amplifies a backward difference. This is not a sampling-rate specification."
+          }
+        },
+        {
+          "subject": "/joint_states",
+          "name": "median_interval_ns",
+          "value": 166873931.0
+        },
+        {
+          "subject": "/joint_states",
+          "name": "message_count",
+          "value": 686
+        },
+        {
+          "subject": "/joint_states",
+          "name": "samples",
+          "value": 686
+        },
+        {
+          "subject": "/joint_states",
+          "name": "stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "first_ns": 0,
+            "last_ns": 100839241028,
+            "samples": 686
+          }
+        },
+        {
+          "subject": "/wrench",
+          "name": "header_vs_log",
+          "value": {
+            "bound_applied": false,
+            "drift_note": "Drift is the late-half median minus the early-half median in log-time order. It is not a proven clock correction and it is not sensor latency.",
+            "early_median_header_minus_log_ns": 0.0,
+            "header_absent": 0,
+            "header_minus_log_ns": 0,
+            "header_offset_drift_ns": 0.0,
+            "late_median_header_minus_log_ns": 0.0,
+            "log_time_ns": 0,
+            "max_abs_delta_ns": 0,
+            "max_header_minus_log_ns": 0,
+            "median_header_minus_log_ns": 0.0,
+            "min_header_minus_log_ns": 0,
+            "samples": 686
+          }
+        },
+        {
+          "subject": "/wrench",
+          "name": "interval_span_ns",
+          "value": {
+            "max_interval_ns": 215129852,
+            "min_positive_interval_ns": 76983928,
+            "note": "These are intervals on the configured clock. A short interval amplifies a backward difference. This is not a sampling-rate specification."
+          }
+        },
+        {
+          "subject": "/wrench",
+          "name": "median_interval_ns",
+          "value": 166873931.0
+        },
+        {
+          "subject": "/wrench",
+          "name": "message_count",
+          "value": 686
+        },
+        {
+          "subject": "/wrench",
+          "name": "samples",
+          "value": 686
+        },
+        {
+          "subject": "/wrench",
+          "name": "stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "first_ns": 0,
+            "last_ns": 100839241028,
+            "samples": 686
+          }
+        },
+        {
+          "subject": "recording",
+          "name": "cross_stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "note": "Overlap is the intersection of decoded streams that have at least two samples on the configured clock. A one-sample topic does not empty that intersection. The overlap is not proof that the streams observed one physical event, and a recorder timestamp is not a capture timestamp.",
+            "overlap_empty": false,
+            "overlap_end_ns": 100839241028,
+            "overlap_ns": 100839241028,
+            "overlap_start_ns": 0,
+            "single_sample_topics_excluded": true,
+            "streams": [
+              {
+                "first_ns": 0,
+                "in_overlap": true,
+                "last_ns": 100839241028,
+                "samples": 686,
+                "topic": "/joint_states"
+              },
+              {
+                "first_ns": 0,
+                "in_overlap": true,
+                "last_ns": 100839241028,
+                "samples": 686,
+                "topic": "/wrench"
+              }
+            ]
+          }
+        },
+        {
+          "subject": "recording",
+          "name": "proven_sensor_drop",
+          "value": "unavailable"
+        }
+      ],
+      "limitations": [
+        "A missing or jumped MCAP sequence is the recorder's sequence. It is not proof that a sensor dropped a sample before the recorder.",
+        "These decoded message types do not carry a sensor sequence, so a proven sensor drop is unavailable.",
+        "Message counts for image and cloud topics come from the MCAP summary. Their payloads were not loaded.",
+        "header_minus_log_ns is the header stamp minus the MCAP log time at the largest absolute difference on that topic. median_header_minus_log_ns is the middle of the samples that have a header, so a large median is an offset across the topic and not one extreme sample. It is not a proven sensor drop. The difference becomes an anomaly only when clock.compare_header_and_log is true and integrity.stale_ns is set."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "actuator_motion",
+      "inputs": [
+        "configured joint identities",
+        "joint state position, velocity, and effort fields"
+      ],
+      "assumptions": [
+        "Limits apply only where the config names the joint, the unit, and the numeric bound."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "configured joints are checked where samples and units exist",
+      "threshold_source": "joints[].position_min, position_max, velocity_abs_max, effort_abs_max, tracking.position_residual_max, numeric.accel_abs_max, numeric.jerk_abs_max",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "/joint_states/joint_0",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_0",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "/joint_states/joint_0",
+          "name": "position_range",
+          "value": {
+            "max": -0.15672965347766876,
+            "min": -0.7196817994117737,
+            "unit": "unspecified"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_1",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_1",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "/joint_states/joint_1",
+          "name": "position_range",
+          "value": {
+            "max": -1.3535130023956299,
+            "min": -1.8750957250595093,
+            "unit": "unspecified"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_2",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_2",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "/joint_states/joint_2",
+          "name": "position_range",
+          "value": {
+            "max": -1.474373698234558,
+            "min": -1.7707445621490479,
+            "unit": "unspecified"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_3",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_3",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "/joint_states/joint_3",
+          "name": "position_range",
+          "value": {
+            "max": -0.8883858919143677,
+            "min": -1.667711615562439,
+            "unit": "unspecified"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_4",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_4",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "/joint_states/joint_4",
+          "name": "position_range",
+          "value": {
+            "max": 1.5885860919952393,
+            "min": 1.4023263454437256,
+            "unit": "unspecified"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_5",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "/joint_states/joint_5",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "/joint_states/joint_5",
+          "name": "position_range",
+          "value": {
+            "max": 3.593832015991211,
+            "min": 1.4137625694274902,
+            "unit": "unspecified"
+          }
+        },
+        {
+          "subject": "tracking",
+          "name": "command_observation",
+          "value": "not configured"
+        }
+      ],
+      "limitations": [
+        "Effort or torque saturation is unavailable unless effort_semantics is torque or force and effort_abs_max is set, or an applicable ed.local-limit-claim/v1 matches the joint identity. The topic name is not used. A claim that is not applicable withholds an operator effort bound.",
+        "Acceleration and jerk are backward differences on the configured clock. Intervals at or below zero, and intervals above integrity.max_gap_ns when that bound is set, are skipped. min_positive_dt_ns is the shortest interval used anywhere in the estimate. peak_dt_ns is the interval at the reported maximum, and peak_time_ns is that sample's time on the configured clock. The two intervals can differ. Neither value is a measured joint jerk. A command topic is labeled series command and is not observed joint motion.",
+        "A tracking residual above a configured bound is a requirement violation of that bound. It is not an independently confirmed mechanical failure. The observation records the command-clock time of the largest residual.",
+        "The JointState velocity array is reported as velocity_field_abs_max when it is present and aligned with the joint names. That recorded field is not a confirmed joint-speed measurement. The envelope is applied only when velocity_abs_max is set and velocity_unit is not unspecified.",
+        "An effort-limit finding that coincides with a tracking violation is a suspected cause only."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "contact_grasp",
+      "inputs": [
+        "shadow hold profile when configured",
+        "wrench samples whose measurement role is configured"
+      ],
+      "assumptions": [
+        "Per-finger force direction is used only for the frozen shadow-hold finger sample. A wrist wrench without a qualified contact model does not receive that screen."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "configured wrench roles are applied; unmatched roles stay inconclusive",
+      "threshold_source": "shadow_hold requirements, or wrenches[].force_abs_max and torque_abs_max",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "/wrench",
+          "name": "wrench_component_abs_max",
+          "value": {
+            "force": 21.11959457397461,
+            "force_unit": "unspecified",
+            "torque": 4.864021301269531,
+            "torque_unit": "unspecified"
+          }
+        }
+      ],
+      "limitations": [
+        "The frozen 21006 screen is the existing post-close rule. It is not a new physical model and it does not confirm a measurement.",
+        "A topic name is not a force direction.",
+        "Frame resolution uses recorded transforms. A missing or non-unit rotation leaves the direction inconclusive."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "command_sequence",
+      "inputs": [
+        "joint trajectory time_from_start",
+        "optional command id topic",
+        "CommandLedger duplicate command id rule"
+      ],
+      "assumptions": [
+        "CommandLedger::check reports replayed command_id only when the same non-empty command id is presented again. Repeated joint targets without an id are not that condition and are not described as replay attacks."
+      ],
+      "applicability": "unavailable",
+      "applicability_reason": "no trajectory, command id topic, or command relationship was configured",
+      "threshold_source": "trajectory time_from_start monotonicity; CommandLedger duplicate id rule when command ids are present",
+      "findings": [],
+      "observations": [],
+      "limitations": [
+        "Repeated legitimate joint commands are not replay attacks. The ledger rule is applied only to configured command ids."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "end_effector_pose",
+      "inputs": [
+        "geometry_msgs/PoseArray position and quaternion fields",
+        "configured pose component bounds"
+      ],
+      "assumptions": [
+        "A pose array index is not a link name. Position components are meters only when units.pose_position is m. A quaternion norm error is dimensionless and is a requirement only when that bound is configured with unit 1."
+      ],
+      "applicability": "unavailable",
+      "applicability_reason": "no pose array topic was configured",
+      "threshold_source": "no pose bound was configured",
+      "findings": [],
+      "observations": [],
+      "limitations": [
+        "The message does not name individual poses. Index 0 is the first pose in the array. The topic-level position maximum mixes every index. The per-index observations do not assign those indexes to links.",
+        "No inverse kinematics or link length is applied. A position number is the field in the message.",
+        "A bound whose unit does not match the configured unit is not applied."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "dataset_use",
+      "inputs": [
+        "dataset_use.intended_use",
+        "dataset_use.required_topics",
+        "dataset_use.required_evidence",
+        "decoded channels and samples"
+      ],
+      "assumptions": [
+        "Suitability is relative to the named use. It is not a universal quality score. An all-zero field is not a sensor fault without applicable semantics. A header-log difference is not proven latency. Recorder time on an unread camera payload is not a capture timestamp."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "suitable_with_limitations for review_simulated_insertion_wrench",
+      "threshold_source": "dataset_use in the config; no numeric quality score is computed",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "dataset_use",
+          "name": "suitability",
+          "value": {
+            "intended_use": "review_simulated_insertion_wrench",
+            "not_a_universal_score": true,
+            "reasons": [
+              "wrench samples were decoded and their unit is unspecified, so no force or torque limit was applied",
+              "The episode task text is an instruction, not a measured success or failure. No force limit is applied because the unit is unspecified."
+            ],
+            "verdict": "suitable_with_limitations"
+          }
+        }
+      ],
+      "limitations": [
+        "The source recording is not deleted or modified.",
+        "This is not an industrial functional-safety conclusion.",
+        "Unusual or imperfect episodes stay in the report when they are useful for evaluation."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    }
+  ],
+  "timing": {
+    "wall_time_ms": 16,
+    "bytes_read": 46770,
+    "max_chunk_request_bytes": 15402,
+    "max_read_chunk_uncompressed_bytes": 65729,
+    "chunks_read": 4,
+    "chunks_skipped": 0,
+    "chunk_filter_used": true,
+    "messages_decoded": 1372,
+    "file_bytes": 70224
+  },
+  "limits": [
+    "Offline check of a recording. It does not command the robot.",
+    "Not a certified safety function, not ISO 10218 evidence, and not a metal or shop release.",
+    "This tool did not witness the robot. recording_class is a declaration, not a measurement.",
+    "Force direction, actuator effort semantics, and physical applicability come from the config. A topic name is not that evidence.",
+    "Image, point-cloud, laser, and camera-info payloads are not decoded and are not retained.",
+    "A time gap is not a proven dropped sensor message. These message types do not carry a sensor sequence.",
+    "Repeated joint targets without a command id are not replay attacks."
+  ]
+}

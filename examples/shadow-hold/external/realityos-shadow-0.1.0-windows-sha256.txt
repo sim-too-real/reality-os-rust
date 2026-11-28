@@ -1,0 +1,4 @@
+3497984  ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318  realityos-shadow.exe
+4506336  27c5804d8633dda603ab033be87a35c5f31cb15b82cc1dc3824c0bfcb6051549  realityos-shadow-linux
+# Windows: rustc 1.95.0, x86_64-pc-windows-msvc.
+# Linux: rustc 1.95.0, x86_64-unknown-linux-musl, Alpine in the docker-desktop WSL distro. file reports static-pie. ldd names ld-musl.

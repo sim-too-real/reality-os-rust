@@ -1,0 +1,67 @@
+{
+  "classification": "OFFLINE_RECORDED_DATA_CHECK; NOT_A_SAFETY_CONTROLLER; NOT_ADMITTED; NOT_A_PHYSICAL_MEASUREMENT",
+  "config": "examples\\shadow-hold\\external\\folding_dual_arx_r5a.config.json",
+  "exit_code": 0,
+  "max_child_wall_ms": 469,
+  "median_child_wall_ms": 445,
+  "memory_note": "peak_working_set_bytes and peak_private_bytes are samples of the child process during the check. They are not an allocator peak. max_read_chunk_uncompressed_bytes is the largest decompressed chunk selected for reading, not the retained observation memory. These times are this run. They are not a guaranteed episodes-per-minute rate.",
+  "parent_elapsed_ms": 972,
+  "recording_count": 2,
+  "recordings": [
+    {
+      "bytes_read": 151778565,
+      "evidence_sha256": "fc12533c8b9d0497699566bf0a47b716efcd2687e340fd1a88fa200fa24e5c37",
+      "exit_class": "completed_no_requirement_violation",
+      "exit_code": 0,
+      "file_bytes": 152310520,
+      "max_read_chunk_uncompressed_bytes": 1120937,
+      "memory_error": null,
+      "memory_samples": 1,
+      "messages_decoded": 24892,
+      "path": "artifacts\\external\\dualarx\\livingroom_T-shirt_folding_DualArxR5a_251107_100905_0.mcap",
+      "peak_private_bytes": 29077504,
+      "peak_working_set_bytes": 29827072,
+      "recording_sha256": "e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381",
+      "stderr": "",
+      "stdout": "exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381 wall_ms=469",
+      "suitability": null,
+      "unsupported_or_skipped_topics": [
+        "/camera_high/color/image_raw/compressed",
+        "/camera_left_wrist/color/image_raw/compressed",
+        "/camera_low/color/image_raw/compressed",
+        "/camera_right_wrist/color/image_raw/compressed"
+      ],
+      "wall_ms": 469
+    },
+    {
+      "bytes_read": 148842195,
+      "evidence_sha256": "a9c5d9dfde29a60f68c924c86cf0b51bae6cf4143f9a9d74441d85b3be60c9b3",
+      "exit_class": "completed_no_requirement_violation",
+      "exit_code": 0,
+      "file_bytes": 149379258,
+      "max_read_chunk_uncompressed_bytes": 1115933,
+      "memory_error": null,
+      "memory_samples": 1,
+      "messages_decoded": 25133,
+      "path": "artifacts\\external\\dualarx\\livingroom_T-shirt_folding_DualArxR5a_251107_180722_0.mcap",
+      "peak_private_bytes": 30629888,
+      "peak_working_set_bytes": 31240192,
+      "recording_sha256": "4c7499a04a54ae139ff54ae577788f268a04c784d99cd64ebf81311c090cbd45",
+      "stderr": "",
+      "stdout": "exit_code=0 exit_class=completed_no_requirement_violation violations=0 anomalies=0 sha256=4c7499a04a54ae139ff54ae577788f268a04c784d99cd64ebf81311c090cbd45 wall_ms=422",
+      "suitability": null,
+      "unsupported_or_skipped_topics": [
+        "/camera_high/color/image_raw/compressed",
+        "/camera_left_wrist/color/image_raw/compressed",
+        "/camera_low/color/image_raw/compressed",
+        "/camera_right_wrist/color/image_raw/compressed"
+      ],
+      "wall_ms": 422
+    }
+  ],
+  "reproduction": "realityos-shadow batch artifacts\\external\\dualarx --config examples\\shadow-hold\\external\\folding_dual_arx_r5a.config.json",
+  "schema": "realityos.regression_batch/v1",
+  "strict": false,
+  "total_child_wall_ms": 891,
+  "total_file_bytes": 301689778
+}

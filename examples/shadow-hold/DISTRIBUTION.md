@@ -1,0 +1,68 @@
+# realityos-shadow distribution
+
+Version 0.1.0 is the workspace version. The command `realityos-shadow version` prints it.
+
+This binary is built from `reality-os-rust`. The repository is not copied into a second tree for branding.
+
+## Measured Windows artifact
+
+Built on this machine with `cargo build --release -p realityos-verify --bin realityos-shadow`. The compiler was rustc 1.95.0. The checksum was read again from `target/release/realityos-shadow.exe` after that build and still matches the table.
+
+| Item | Value |
+| --- | --- |
+| File | `target/release/realityos-shadow.exe` |
+| Bytes | 3497984 |
+| SHA-256 | `ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318` |
+
+A copy of that exact file, SHA-256 `ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318`, was run from `%TEMP%\realityos-shadow-smoke`. `version` printed `realityos-shadow 0.1.0` and exited 0. `inspect` of `examples/shadow-hold/sim-21006/trace.mcap` exited 0 and wrote `INSPECTION.json`.
+
+The executable includes the Rust standard library and the crates it was linked with. It is not a claim of zero dependencies, and it is not a 5 MB binary.
+
+`cargo tree -p realityos-verify --edges normal --depth 1` lists the direct dependencies: the in-repo Reality OS crates, plus `hex` 0.4.3, `rand` 0.8.8, `rayon` 1.12.0, `serde` 1.0.229, `serde_json` 1.0.151, `serde_yaml` 0.9.34, `sha2` 0.10.9, and `thiserror` 2.0.20. `realityos-ros2` depends on `mcap` 0.24.0 with its `zstd` and `lz4` features. Those compression crates are transitive. The repository license is MIT. Third-party crates keep the licenses in their own crates.
+
+The default WSL distro, `docker-desktop-data`, cannot mount `C:\`. The `docker-desktop` distro can. It is Alpine 3.19 with musl. Rust 1.95.0 was installed there for `x86_64-unknown-linux-musl`, and the release binary was built with `CARGO_TARGET_DIR=/tmp/shadow-linux` so it did not write the Windows `target` directory.
+
+| Item | Value |
+| --- | --- |
+| File | `artifacts/external/realityos-shadow-linux` |
+| Bytes | 4506336 |
+| SHA-256 | `27c5804d8633dda603ab033be87a35c5f31cb15b82cc1dc3824c0bfcb6051549` |
+| Format | ELF 64-bit x86-64, `file` reports static-pie. `ldd` still names `/lib/ld-musl-x86_64.so.1`. |
+
+On that distro, `realityos-shadow version` printed `realityos-shadow 0.1.0`. `inspect` of `examples/shadow-hold/sim-21006/trace.mcap` exited 0. This is one musl build, not a glibc Ubuntu package and not a measured fleet binary. The Docker daemon on Windows is still not running.
+
+## Install
+
+Windows, from a clone of this repository, Rust 1.80 or newer:
+
+```
+cargo build --release -p realityos-verify --bin realityos-shadow
+target\release\realityos-shadow.exe version
+```
+
+Linux was run in the `docker-desktop` WSL distro, Alpine 3.19, with rustc 1.95.0 targeting `x86_64-unknown-linux-musl`. The build used `CARGO_TARGET_DIR=/tmp/shadow-linux`. Copies of the two DualArx episodes on that filesystem were checked in 423 ms and 406 ms. Both exited 0 with no configured requirement violations, and both evidence hashes matched the Windows checks of the same files. The same command on a glibc system is:
+
+```
+cargo build --release -p realityos-verify --bin realityos-shadow
+./target/release/realityos-shadow version
+```
+
+That glibc command was not run here.
+
+## Example config and sample
+
+- Config: `examples/shadow-hold/external/folding_dual_arx_r5a.config.json`
+- Committed synthetic bag: `examples/shadow-hold/sim-21006/trace.mcap`
+- The 152 MB DualArx episode is Apache-2.0 on Hugging Face and is not committed. Its SHA-256 is in `examples/shadow-hold/external/AUDITING_A_152MB_RECORDING.md`.
+
+## CI
+
+`.github/workflows/shadow-data-check.yml` runs `cargo test -p realityos-verify --lib regression::`. Exit 5 from `realityos-shadow --strict` is an unfinished check. A job that ignores that status treats an incomplete check as success.
+
+## License
+
+The repository license is MIT. Recordings keep their own licenses. The Festo PDF used for one local limit is Festo's document; hashing it for a local check does not relicense it for other customers.
+
+## Limits
+
+The tool reads recordings. It does not command a robot, admit a machine, or certify a safety function. Image payloads are not decoded. A header-log difference is not sensor latency unless a clock model is configured, and this build does not invent that model.

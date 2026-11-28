@@ -1,0 +1,2349 @@
+{
+  "schema": "realityos.regression_report/v1",
+  "classification": "OFFLINE_RECORDED_DATA_CHECK; NOT_A_SAFETY_CONTROLLER; NOT_ADMITTED; NOT_A_PHYSICAL_MEASUREMENT",
+  "tool_confirmed_physical_measurement": false,
+  "robot_id": "dual_arx_r5a",
+  "task_id": "fold_tshirt_on_table",
+  "condition_id": "teleop_livingroom_sample",
+  "recording_class": "external_recording",
+  "recording_sha256": "e3aba3dccf0b15e257cfcafeabaa25865e5d0904177527328f574f4f6286c381",
+  "config_sha256": "4a2e1c75f692f41c060d4a09491d810b11929789ca5879d516369fa34bde60ec",
+  "evidence_sha256": "fc12533c8b9d0497699566bf0a47b716efcd2687e340fd1a88fa200fa24e5c37",
+  "exit_class": "completed_no_requirement_violation",
+  "inspection": {
+    "profile": "ros2",
+    "library": "mcap-ros2-support 0.5.7; mcap 1.4.0",
+    "summary_present": true,
+    "start_time_ns": 1762481390046754392,
+    "end_time_ns": 1762481452302131199,
+    "duration_ns": 62255376807,
+    "message_count": 28628,
+    "chunk_count": 205,
+    "compression": [
+      "zstd"
+    ],
+    "max_uncompressed_chunk_bytes": 1120937,
+    "max_compressed_chunk_bytes": 822392,
+    "channels": [
+      {
+        "id": 7,
+        "topic": "/camera_high/color/image_raw/compressed",
+        "schema_name": "sensor_msgs/CompressedImage",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 934,
+        "schema_text_bytes": 1505,
+        "support": {
+          "status": "bulk_skipped",
+          "kind": null,
+          "unsupported_fields": [],
+          "notes": [
+            "payload is not decoded and is not retained; the schema is an image, cloud, scan, or camera info"
+          ]
+        }
+      },
+      {
+        "id": 6,
+        "topic": "/camera_left_wrist/color/image_raw/compressed",
+        "schema_name": "sensor_msgs/CompressedImage",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 934,
+        "schema_text_bytes": 1505,
+        "support": {
+          "status": "bulk_skipped",
+          "kind": null,
+          "unsupported_fields": [],
+          "notes": [
+            "payload is not decoded and is not retained; the schema is an image, cloud, scan, or camera info"
+          ]
+        }
+      },
+      {
+        "id": 9,
+        "topic": "/camera_low/color/image_raw/compressed",
+        "schema_name": "sensor_msgs/CompressedImage",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 934,
+        "schema_text_bytes": 1505,
+        "support": {
+          "status": "bulk_skipped",
+          "kind": null,
+          "unsupported_fields": [],
+          "notes": [
+            "payload is not decoded and is not retained; the schema is an image, cloud, scan, or camera info"
+          ]
+        }
+      },
+      {
+        "id": 8,
+        "topic": "/camera_right_wrist/color/image_raw/compressed",
+        "schema_name": "sensor_msgs/CompressedImage",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 934,
+        "schema_text_bytes": 1505,
+        "support": {
+          "status": "bulk_skipped",
+          "kind": null,
+          "unsupported_fields": [],
+          "notes": [
+            "payload is not decoded and is not retained; the schema is an image, cloud, scan, or camera info"
+          ]
+        }
+      },
+      {
+        "id": 5,
+        "topic": "io_teleop/joint_cmd",
+        "schema_name": "sensor_msgs/JointState",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 6216,
+        "schema_text_bytes": 1781,
+        "support": {
+          "status": "decodable",
+          "kind": "sensor_msgs/JointState",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      },
+      {
+        "id": 3,
+        "topic": "io_teleop/joint_states",
+        "schema_name": "sensor_msgs/JointState",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 6225,
+        "schema_text_bytes": 1781,
+        "support": {
+          "status": "decodable",
+          "kind": "sensor_msgs/JointState",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      },
+      {
+        "id": 1,
+        "topic": "io_teleop/robot_info",
+        "schema_name": "std_msgs/msg/String",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 1,
+        "schema_text_bytes": 263,
+        "support": {
+          "status": "decodable",
+          "kind": "std_msgs/String",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      },
+      {
+        "id": 2,
+        "topic": "io_teleop/target_ee_poses",
+        "schema_name": "geometry_msgs/PoseArray",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 6225,
+        "schema_text_bytes": 1520,
+        "support": {
+          "status": "decodable",
+          "kind": "geometry_msgs/PoseArray",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      },
+      {
+        "id": 4,
+        "topic": "io_teleop/target_gripper_status",
+        "schema_name": "sensor_msgs/JointState",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 6225,
+        "schema_text_bytes": 1781,
+        "support": {
+          "status": "decodable",
+          "kind": "sensor_msgs/JointState",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      }
+    ],
+    "notes": []
+  },
+  "fingerprints": {
+    "io_teleop/joint_cmd": "0a026789f912680a5f65a34b4450221bc13da7fb4d7042376d87ca816a92636f",
+    "io_teleop/joint_states": "24c1f72cecc153d17136a9f316cd64450957c896608fecbb88eab72fa519be0c",
+    "io_teleop/target_ee_poses": "df49b456e4f5e0a2dc71e414e62ed2a80d636846b405a32770e207a6e719a490",
+    "io_teleop/target_gripper_status": "000f8448f43df294c9472d80826cc6b5b963d652b6f016d2d31d0a5c3e1da057"
+  },
+  "checks": [
+    {
+      "id": "recording_integrity",
+      "inputs": [
+        "channel summary",
+        "configured clock",
+        "mcap recorder sequence",
+        "decoded std_msgs/String payloads"
+      ],
+      "assumptions": [
+        "Applicability of a gap or sequence finding requires the configured clock or the recorder sequence. A topic name is not used as a sensor-health signal."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "timestamps use the configured log_time clock",
+      "threshold_source": "integrity.max_gap_ns and integrity.stale_ns in the config",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "/camera_high/color/image_raw/compressed",
+          "name": "message_count",
+          "value": 934
+        },
+        {
+          "subject": "/camera_left_wrist/color/image_raw/compressed",
+          "name": "message_count",
+          "value": 934
+        },
+        {
+          "subject": "/camera_low/color/image_raw/compressed",
+          "name": "message_count",
+          "value": 934
+        },
+        {
+          "subject": "/camera_right_wrist/color/image_raw/compressed",
+          "name": "message_count",
+          "value": 934
+        },
+        {
+          "subject": "io_teleop/joint_cmd",
+          "name": "header_vs_log",
+          "value": {
+            "bound_applied": false,
+            "drift_note": "Drift is the late-half median minus the early-half median in log-time order. It is not a proven clock correction and it is not sensor latency.",
+            "early_median_header_minus_log_ns": -542931.5,
+            "header_absent": 0,
+            "header_minus_log_ns": -7883371,
+            "header_offset_drift_ns": 14583.0,
+            "late_median_header_minus_log_ns": -528348.5,
+            "log_time_ns": 1762481414497839753,
+            "max_abs_delta_ns": 7883371,
+            "max_header_minus_log_ns": -265997,
+            "median_header_minus_log_ns": -537244.0,
+            "min_header_minus_log_ns": -7883371,
+            "samples": 6216
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd",
+          "name": "interval_span_ns",
+          "value": {
+            "max_interval_ns": 26852286,
+            "min_positive_interval_ns": 1454525,
+            "note": "These are intervals on the configured clock. A short interval amplifies a backward difference. This is not a sampling-rate specification."
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd",
+          "name": "median_interval_ns",
+          "value": 10014848.0
+        },
+        {
+          "subject": "io_teleop/joint_cmd",
+          "name": "message_count",
+          "value": 6216
+        },
+        {
+          "subject": "io_teleop/joint_cmd",
+          "name": "samples",
+          "value": 6216
+        },
+        {
+          "subject": "io_teleop/joint_cmd",
+          "name": "stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "first_ns": 1762481390047526133,
+            "last_ns": 1762481452302131199,
+            "samples": 6216
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states",
+          "name": "header_vs_log",
+          "value": {
+            "bound_applied": false,
+            "drift_note": "Drift is the late-half median minus the early-half median in log-time order. It is not a proven clock correction and it is not sensor latency.",
+            "early_median_header_minus_log_ns": -724123241.0,
+            "header_absent": 0,
+            "header_minus_log_ns": -732910148,
+            "header_offset_drift_ns": -317.0,
+            "late_median_header_minus_log_ns": -724123558.0,
+            "log_time_ns": 1762481436973563662,
+            "max_abs_delta_ns": 732910148,
+            "max_header_minus_log_ns": -721191617,
+            "median_header_minus_log_ns": -724123536.0,
+            "min_header_minus_log_ns": -732910148,
+            "samples": 6225
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states",
+          "name": "interval_span_ns",
+          "value": {
+            "max_interval_ns": 20564897,
+            "min_positive_interval_ns": 1017322,
+            "note": "These are intervals on the configured clock. A short interval amplifies a backward difference. This is not a sampling-rate specification."
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states",
+          "name": "median_interval_ns",
+          "value": 10002306.0
+        },
+        {
+          "subject": "io_teleop/joint_states",
+          "name": "message_count",
+          "value": 6225
+        },
+        {
+          "subject": "io_teleop/joint_states",
+          "name": "samples",
+          "value": 6225
+        },
+        {
+          "subject": "io_teleop/joint_states",
+          "name": "stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "first_ns": 1762481390047410635,
+            "last_ns": 1762481452294682990,
+            "samples": 6225
+          }
+        },
+        {
+          "subject": "io_teleop/robot_info",
+          "name": "message_count",
+          "value": 1
+        },
+        {
+          "subject": "io_teleop/robot_info",
+          "name": "samples",
+          "value": 1
+        },
+        {
+          "subject": "io_teleop/robot_info",
+          "name": "stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "first_ns": 1762481390046754392,
+            "last_ns": 1762481390046754392,
+            "samples": 1
+          }
+        },
+        {
+          "subject": "io_teleop/robot_info",
+          "name": "string_field",
+          "value": {
+            "configured_as_command_id": false,
+            "count": 1,
+            "first_text": "DualArxR5a",
+            "first_truncated": false,
+            "interpreted_as_units": false,
+            "log_time_ns": 1762481390046754392
+          }
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "header_vs_log",
+          "value": {
+            "bound_applied": false,
+            "drift_note": "Drift is the late-half median minus the early-half median in log-time order. It is not a proven clock correction and it is not sensor latency.",
+            "early_median_header_minus_log_ns": -449015.5,
+            "header_absent": 0,
+            "header_minus_log_ns": -9353938,
+            "header_offset_drift_ns": 2186.5,
+            "late_median_header_minus_log_ns": -446829.0,
+            "log_time_ns": 1762481411573177608,
+            "max_abs_delta_ns": 9353938,
+            "max_header_minus_log_ns": -259288,
+            "median_header_minus_log_ns": -447703.0,
+            "min_header_minus_log_ns": -9353938,
+            "samples": 6225
+          }
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "interval_span_ns",
+          "value": {
+            "max_interval_ns": 18901832,
+            "min_positive_interval_ns": 1108321,
+            "note": "These are intervals on the configured clock. A short interval amplifies a backward difference. This is not a sampling-rate specification."
+          }
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "median_interval_ns",
+          "value": 10011201.5
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "message_count",
+          "value": 6225
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "samples",
+          "value": 6225
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "first_ns": 1762481390047299511,
+            "last_ns": 1762481452294320452,
+            "samples": 6225
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status",
+          "name": "header_vs_log",
+          "value": {
+            "bound_applied": false,
+            "drift_note": "Drift is the late-half median minus the early-half median in log-time order. It is not a proven clock correction and it is not sensor latency.",
+            "early_median_header_minus_log_ns": -328122.0,
+            "header_absent": 0,
+            "header_minus_log_ns": -9157065,
+            "header_offset_drift_ns": 2334.0,
+            "late_median_header_minus_log_ns": -325788.0,
+            "log_time_ns": 1762481411573301857,
+            "max_abs_delta_ns": 9157065,
+            "max_header_minus_log_ns": -140582,
+            "median_header_minus_log_ns": -327247.0,
+            "min_header_minus_log_ns": -9157065,
+            "samples": 6225
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status",
+          "name": "interval_span_ns",
+          "value": {
+            "max_interval_ns": 19828156,
+            "min_positive_interval_ns": 1476983,
+            "note": "These are intervals on the configured clock. A short interval amplifies a backward difference. This is not a sampling-rate specification."
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status",
+          "name": "median_interval_ns",
+          "value": 10006972.5
+        },
+        {
+          "subject": "io_teleop/target_gripper_status",
+          "name": "message_count",
+          "value": 6225
+        },
+        {
+          "subject": "io_teleop/target_gripper_status",
+          "name": "samples",
+          "value": 6225
+        },
+        {
+          "subject": "io_teleop/target_gripper_status",
+          "name": "stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "first_ns": 1762481390047477717,
+            "last_ns": 1762481452294537158,
+            "samples": 6225
+          }
+        },
+        {
+          "subject": "recording",
+          "name": "cross_stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "note": "Overlap is the intersection of decoded streams that have at least two samples on the configured clock. A one-sample topic does not empty that intersection. The overlap is not proof that the streams observed one physical event, and a recorder timestamp is not a capture timestamp.",
+            "overlap_empty": false,
+            "overlap_end_ns": 1762481452294320452,
+            "overlap_ns": 62246794319,
+            "overlap_start_ns": 1762481390047526133,
+            "single_sample_topics_excluded": true,
+            "streams": [
+              {
+                "first_ns": 1762481390047526133,
+                "in_overlap": true,
+                "last_ns": 1762481452302131199,
+                "samples": 6216,
+                "topic": "io_teleop/joint_cmd"
+              },
+              {
+                "first_ns": 1762481390047410635,
+                "in_overlap": true,
+                "last_ns": 1762481452294682990,
+                "samples": 6225,
+                "topic": "io_teleop/joint_states"
+              },
+              {
+                "first_ns": 1762481390046754392,
+                "in_overlap": false,
+                "last_ns": 1762481390046754392,
+                "samples": 1,
+                "topic": "io_teleop/robot_info"
+              },
+              {
+                "first_ns": 1762481390047299511,
+                "in_overlap": true,
+                "last_ns": 1762481452294320452,
+                "samples": 6225,
+                "topic": "io_teleop/target_ee_poses"
+              },
+              {
+                "first_ns": 1762481390047477717,
+                "in_overlap": true,
+                "last_ns": 1762481452294537158,
+                "samples": 6225,
+                "topic": "io_teleop/target_gripper_status"
+              }
+            ]
+          }
+        },
+        {
+          "subject": "recording",
+          "name": "proven_sensor_drop",
+          "value": "unavailable"
+        }
+      ],
+      "limitations": [
+        "A missing or jumped MCAP sequence is the recorder's sequence. It is not proof that a sensor dropped a sample before the recorder.",
+        "These decoded message types do not carry a sensor sequence, so a proven sensor drop is unavailable.",
+        "Message counts for image and cloud topics come from the MCAP summary. Their payloads were not loaded.",
+        "A std_msgs/String payload is recorded text. It is not read as a unit, a frame, a joint name, or a command id. A command-id topic still uses the separate CommandLedger rule.",
+        "header_minus_log_ns is the header stamp minus the MCAP log time at the largest absolute difference on that topic. median_header_minus_log_ns is the middle of the samples that have a header, so a large median is an offset across the topic and not one extreme sample. It is not a proven sensor drop. The difference becomes an anomaly only when clock.compare_header_and_log is true and integrity.stale_ns is set.",
+        "Compressed image and camera-info payloads were not decoded. A recorder timestamp on those channels is not a capture timestamp, so vision-action alignment was not verified."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "actuator_motion",
+      "inputs": [
+        "configured joint identities",
+        "joint state position, velocity, and effort fields"
+      ],
+      "assumptions": [
+        "Limits apply only where the config names the joint, the unit, and the numeric bound."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "configured joints are checked where samples and units exist",
+      "threshold_source": "joints[].position_min, position_max, velocity_abs_max, effort_abs_max, tracking.position_residual_max, numeric.accel_abs_max, numeric.jerk_abs_max",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "io_teleop/joint_cmd/left_joint1",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint1",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 3719875,
+            "peak_time_ns": 1762481413730110132,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 640.0931010637953
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint1",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 180340.08989836794
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint1",
+          "name": "position_range",
+          "value": {
+            "max": 0.6963334252178981,
+            "min": -0.8285860261792122,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint1",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint2",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint2",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 2052727,
+            "peak_time_ns": 1762481407731323248,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 1650.9683879710753
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint2",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 2052727,
+            "peak_time_ns": 1762481407731323248,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 810239.1958650235
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint2",
+          "name": "position_range",
+          "value": {
+            "max": 1.9722350155320063,
+            "min": 0.01663147534252149,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint2",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint3",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint3",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 2631971,
+            "peak_time_ns": 1762481414730283553,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 1228.0841736716184
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint3",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 2631971,
+            "peak_time_ns": 1762481414730283553,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 481232.7903235597
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint3",
+          "name": "position_range",
+          "value": {
+            "max": 1.7868592051705483,
+            "min": 8.59872035371935e-7,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint3",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint4",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint4",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 1752.5244628148912
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint4",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 989339.6357915588
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint4",
+          "name": "position_range",
+          "value": {
+            "max": 1.2999956357190228,
+            "min": -1.048221690474782,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint4",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint5",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint5",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 983.1041069329373
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint5",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 554842.8212970952
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint5",
+          "name": "position_range",
+          "value": {
+            "max": 0.7729925492814305,
+            "min": -0.4923321158271091,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint5",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint6",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint6",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 2052727,
+            "peak_time_ns": 1762481407731323248,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 2106.6134506665567
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint6",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 2052727,
+            "peak_time_ns": 1762481407731323248,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 1033214.1934945054
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint6",
+          "name": "position_range",
+          "value": {
+            "max": 1.8854175442553,
+            "min": -0.7617904265871364,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint6",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint7",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "command"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint7",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint7",
+          "name": "position_range",
+          "value": {
+            "max": 1.0,
+            "min": 0.0,
+            "unit": "open_closed"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/left_joint7",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint1",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint1",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 1022.5680211230517
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint1",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 577602.2731430287
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint1",
+          "name": "position_range",
+          "value": {
+            "max": 0.7252535217041152,
+            "min": -0.30680470450394387,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint1",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint2",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint2",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1529191,
+            "peak_time_ns": 1762481405470146420,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 1859.043465022448
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint2",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1529191,
+            "peak_time_ns": 1762481405470146420,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 1224473.3088269476
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint2",
+          "name": "position_range",
+          "value": {
+            "max": 2.1457494110906743,
+            "min": 0.004315909411477166,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint2",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint3",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint3",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 2631971,
+            "peak_time_ns": 1762481414730283553,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 652.1205590080707
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint3",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1454525,
+            "peak_time_ns": 1762481412300278512,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 344257.8565521791
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint3",
+          "name": "position_range",
+          "value": {
+            "max": 1.5508151132180976,
+            "min": 8.613828231902095e-6,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint3",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint4",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint4",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 2284.8304463504883
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint4",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 1285176.0546720966
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint4",
+          "name": "position_range",
+          "value": {
+            "max": 1.0565930665736274,
+            "min": -0.9038202977625389,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint4",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint5",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint5",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 626.4320547480462
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint5",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 353054.39498352853
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint5",
+          "name": "position_range",
+          "value": {
+            "max": 0.50176270805103,
+            "min": -0.41521079666472066,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint5",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint6",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint6",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 1158.1562085020585
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint6",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1454525,
+            "peak_dt_ns": 1786439,
+            "peak_time_ns": 1762481447730893377,
+            "series": "command",
+            "unit": "rad/s^3",
+            "value": 654769.9642554086
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint6",
+          "name": "position_range",
+          "value": {
+            "max": 0.2064571003753271,
+            "min": -1.6170523750171235,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint6",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint7",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "command"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint7",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint7",
+          "name": "position_range",
+          "value": {
+            "max": 1.0,
+            "min": 0.0,
+            "unit": "open_closed"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_cmd/right_joint7",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047526133,
+            "samples": 6216,
+            "series": "command",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint1",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint1",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1274277,
+            "peak_time_ns": 1762481411574713216,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 218.93751195534145
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint1",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1274277,
+            "peak_time_ns": 1762481411574713216,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 172565.7814566017
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint1",
+          "name": "position_range",
+          "value": {
+            "max": 0.6929502487182617,
+            "min": -0.8272294998168945,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint1",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481413630417528,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.13238709053552467
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint1",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint2",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint2",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1274277,
+            "peak_time_ns": 1762481411574713216,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 1516.5733896798272
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint2",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1274277,
+            "peak_time_ns": 1762481411574713216,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 1196165.4682729798
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint2",
+          "name": "position_range",
+          "value": {
+            "max": 1.9735641479492188,
+            "min": 0.01163482666015625,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint2",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481451110315943,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.3270991379192374
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint2",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint3",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint3",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 2895635,
+            "peak_time_ns": 1762481402864868321,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 582.308623510077
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint3",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 2895635,
+            "peak_time_ns": 1762481402864868321,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 204608.92632443842
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint3",
+          "name": "position_range",
+          "value": {
+            "max": 1.7919816970825195,
+            "min": 0.00514984130859375,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint3",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481391100745842,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.13306908029482656
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint3",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint4",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint4",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 2895635,
+            "peak_time_ns": 1762481402864868321,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 611.623866797135
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint4",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 2895635,
+            "peak_time_ns": 1762481402864868321,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 214473.5659404753
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint4",
+          "name": "position_range",
+          "value": {
+            "max": 1.3506145477294922,
+            "min": -1.0286483764648438,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint4",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481451390399174,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.27348471690602477
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint4",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint5",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint5",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 2895635,
+            "peak_time_ns": 1762481402864868321,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 679.3926785819199
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint5",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 636987.2081769321
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint5",
+          "name": "position_range",
+          "value": {
+            "max": 0.7619972229003906,
+            "min": -0.4877166748046875,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint5",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481416250787002,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.1872830608150729
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint5",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint6",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint6",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 7333294,
+            "peak_time_ns": 1762481414524681831,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 586.3345656843117
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint6",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 366144.54309308867
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint6",
+          "name": "position_range",
+          "value": {
+            "max": 1.8778133392333984,
+            "min": -0.7490272521972656,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint6",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481391100745842,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.41085460880148084
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint6",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint7",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "observation"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint7",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint7",
+          "name": "position_range",
+          "value": {
+            "max": 1.0,
+            "min": 0.0,
+            "unit": "open_closed"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint7",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481399120337425,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.13333334028720856
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/left_joint7",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint1",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint1",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 3254964,
+            "peak_time_ns": 1762481451874737225,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 137.6289862084492
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint1",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 3254964,
+            "peak_time_ns": 1762481451874737225,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 42488.114168427244
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint1",
+          "name": "position_range",
+          "value": {
+            "max": 0.7230873107910156,
+            "min": -0.3042268753051758,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint1",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481404491071057,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.06507622440482597
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint1",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint2",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint2",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 7411.055589674249
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint2",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 7297439.184580645
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint2",
+          "name": "position_range",
+          "value": {
+            "max": 2.0899133682250977,
+            "min": 0.01239776611328125,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint2",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481416150355323,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.18664042157877003
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint2",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint3",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint3",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 348.00990597056136
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint3",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 342870.2517871407
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint3",
+          "name": "position_range",
+          "value": {
+            "max": 1.544785499572754,
+            "min": 0.01354217529296875,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint3",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481395680864232,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.08409318261800025
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint3",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint4",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint4",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 2845.818656044107
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint4",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 2803207.8070692904
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint4",
+          "name": "position_range",
+          "value": {
+            "max": 1.0446710586547852,
+            "min": -0.9027614593505859,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint4",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481419974756543,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.12307159730793932
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint4",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint5",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint5",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 1289.140610082886
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint5",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 1017322,
+            "peak_time_ns": 1762481436974580984,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 1268517.464222774
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint5",
+          "name": "position_range",
+          "value": {
+            "max": 0.4896240234375,
+            "min": -0.4083700180053711,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint5",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481419030938914,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.11236511460684079
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint5",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint6",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint6",
+          "name": "estimated_accel_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 12050074,
+            "peak_time_ns": 1762481395197038633,
+            "series": "observation",
+            "skipped_gap": 0,
+            "skipped_nonpositive": 0,
+            "unit": "rad/s^2",
+            "value": 228.56639698827425
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint6",
+          "name": "estimated_jerk_abs_max",
+          "value": {
+            "min_positive_dt_ns": 1017322,
+            "peak_dt_ns": 9927057,
+            "peak_time_ns": 1762481395206965690,
+            "series": "observation",
+            "unit": "rad/s^3",
+            "value": 42004.61739393918
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint6",
+          "name": "position_range",
+          "value": {
+            "max": 0.17376232147216797,
+            "min": -1.6016254425048828,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint6",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481395360996359,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.29799658119452643
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint6",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint7",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "observation"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint7",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint7",
+          "name": "position_range",
+          "value": {
+            "max": 1.0,
+            "min": 0.0,
+            "unit": "open_closed"
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint7",
+          "name": "tracking_abs_max",
+          "value": {
+            "matched": 6216,
+            "peak_time_ns": 1762481417910261245,
+            "source": "FoldingTShirt_DualArxR5a_Samples README: joint_cmd and joint_states use the same 14 names, order, and units. Arm joints are radians. joint7 is the gripper open/closed value 0 or 1.",
+            "value": 0.31372547149658203
+          }
+        },
+        {
+          "subject": "io_teleop/joint_states/right_joint7",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047410635,
+            "samples": 6225,
+            "series": "observation",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status/left_gripper",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status/left_gripper",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/target_gripper_status/left_gripper",
+          "name": "position_range",
+          "value": {
+            "max": 1.0,
+            "min": 0.0,
+            "unit": "open_closed"
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status/left_gripper",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047477717,
+            "samples": 6225,
+            "series": "recorded",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status/right_gripper",
+          "name": "derivative",
+          "value": {
+            "reason": "not estimated; position unit is not rad, m, deg, or mm",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status/right_gripper",
+          "name": "effort_semantics",
+          "value": "unavailable"
+        },
+        {
+          "subject": "io_teleop/target_gripper_status/right_gripper",
+          "name": "position_range",
+          "value": {
+            "max": 1.0,
+            "min": 0.0,
+            "unit": "open_closed"
+          }
+        },
+        {
+          "subject": "io_teleop/target_gripper_status/right_gripper",
+          "name": "velocity_field_abs_max",
+          "value": {
+            "confirmed_measurement": false,
+            "envelope": "not applied",
+            "peak_time_ns": 1762481390047477717,
+            "samples": 6225,
+            "series": "recorded",
+            "unit": "unspecified",
+            "value": 0.0
+          }
+        },
+        {
+          "subject": "tracking",
+          "name": "header_offset_vs_alignment",
+          "value": {
+            "align_window_ns": 20000000,
+            "clock": "log_time",
+            "command_median_header_minus_log_ns": -537244.0,
+            "command_minus_observation_ns": 723586292.0,
+            "header_alignment": "not used",
+            "observation_median_header_minus_log_ns": -724123536.0
+          }
+        }
+      ],
+      "limitations": [
+        "Effort or torque saturation is unavailable unless effort_semantics is torque or force and effort_abs_max is set, or an applicable ed.local-limit-claim/v1 matches the joint identity. The topic name is not used. A claim that is not applicable withholds an operator effort bound.",
+        "Acceleration and jerk are backward differences on the configured clock. Intervals at or below zero, and intervals above integrity.max_gap_ns when that bound is set, are skipped. min_positive_dt_ns is the shortest interval used anywhere in the estimate. peak_dt_ns is the interval at the reported maximum, and peak_time_ns is that sample's time on the configured clock. The two intervals can differ. Neither value is a measured joint jerk. A command topic is labeled series command and is not observed joint motion.",
+        "A tracking residual above a configured bound is a requirement violation of that bound. It is not an independently confirmed mechanical failure. The observation records the command-clock time of the largest residual.",
+        "The JointState velocity array is reported as velocity_field_abs_max when it is present and aligned with the joint names. That recorded field is not a confirmed joint-speed measurement. The envelope is applied only when velocity_abs_max is set and velocity_unit is not unspecified.",
+        "An effort-limit finding that coincides with a tracking violation is a suspected cause only.",
+        "Residuals use the configured clock. Header stamps are not a substitute for that alignment when the command and observation header offsets differ by more than the alignment window. That difference is not a requirement violation and not a confirmed cause."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "contact_grasp",
+      "inputs": [
+        "shadow hold profile when configured",
+        "wrench samples whose measurement role is configured"
+      ],
+      "assumptions": [
+        "Per-finger force direction is used only for the frozen shadow-hold finger sample. A wrist wrench without a qualified contact model does not receive that screen."
+      ],
+      "applicability": "unavailable",
+      "applicability_reason": "no shadow-hold profile and no wrench measurement were configured",
+      "threshold_source": "shadow_hold requirements, or wrenches[].force_abs_max and torque_abs_max",
+      "findings": [],
+      "observations": [],
+      "limitations": [
+        "The frozen 21006 screen is the existing post-close rule. It is not a new physical model and it does not confirm a measurement.",
+        "A topic name is not a force direction.",
+        "Frame resolution uses recorded transforms. A missing or non-unit rotation leaves the direction inconclusive."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "command_sequence",
+      "inputs": [
+        "joint trajectory time_from_start",
+        "optional command id topic",
+        "CommandLedger duplicate command id rule"
+      ],
+      "assumptions": [
+        "CommandLedger::check reports replayed command_id only when the same non-empty command id is presented again. Repeated joint targets without an id are not that condition and are not described as replay attacks."
+      ],
+      "applicability": "unavailable",
+      "applicability_reason": "no trajectory and no command-id topic were configured. Repeated joint targets are not a command-id sequence. The command-to-observation residual is reported by actuator_motion.",
+      "threshold_source": "trajectory time_from_start monotonicity; CommandLedger duplicate id rule when command ids are present",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "command",
+          "name": "repeated_joint_targets",
+          "value": "not classified as replayed command_id; no command id is present on the joint samples"
+        }
+      ],
+      "limitations": [
+        "Repeated legitimate joint commands are not replay attacks. The ledger rule is applied only to configured command ids."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "end_effector_pose",
+      "inputs": [
+        "geometry_msgs/PoseArray position and quaternion fields",
+        "configured pose component bounds"
+      ],
+      "assumptions": [
+        "A pose array index is not a link name. Position components are meters only when units.pose_position is m. A quaternion norm error is dimensionless and is a requirement only when that bound is configured with unit 1."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "decoded pose array fields were checked; a component bound applies only when its unit matches",
+      "threshold_source": "poses[].component, unit, and abs_max; a position bound also requires units.pose_position m",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "frame_id",
+          "value": "absent on every decoded message; no frame was inferred"
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "frame_ids",
+          "value": []
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "pose_envelope",
+          "value": "no bound configured; the topic name was not used as a position limit"
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "pose_messages",
+          "value": 6225
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "poses_per_message",
+          "value": {
+            "max": 2,
+            "min": 2
+          }
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "position_abs_max",
+          "value": {
+            "unit": "unspecified",
+            "x": 0.553167200088501,
+            "y": 0.32360386848449707,
+            "z": 0.5402558207511902
+          }
+        },
+        {
+          "subject": "io_teleop/target_ee_poses",
+          "name": "quaternion_norm_abs_error_max",
+          "value": 2.220446049250313e-16
+        },
+        {
+          "subject": "io_teleop/target_ee_poses[0]",
+          "name": "position_abs_max",
+          "value": {
+            "unit": "unspecified",
+            "x": 0.553167200088501,
+            "y": 0.32360386848449707,
+            "z": 0.5402558207511902
+          }
+        },
+        {
+          "subject": "io_teleop/target_ee_poses[0]",
+          "name": "quaternion_norm_abs_error_max",
+          "value": 2.220446049250313e-16
+        },
+        {
+          "subject": "io_teleop/target_ee_poses[1]",
+          "name": "position_abs_max",
+          "value": {
+            "unit": "unspecified",
+            "x": 0.4738258957862854,
+            "y": 0.26752946972846986,
+            "z": 0.5258601069450378
+          }
+        },
+        {
+          "subject": "io_teleop/target_ee_poses[1]",
+          "name": "quaternion_norm_abs_error_max",
+          "value": 2.220446049250313e-16
+        }
+      ],
+      "limitations": [
+        "The message does not name individual poses. Index 0 is the first pose in the array. The topic-level position maximum mixes every index. The per-index observations do not assign those indexes to links.",
+        "No inverse kinematics or link length is applied. A position number is the field in the message.",
+        "A bound whose unit does not match the configured unit is not applied."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    }
+  ],
+  "timing": {
+    "wall_time_ms": 443,
+    "bytes_read": 151778565,
+    "max_chunk_request_bytes": 822392,
+    "max_read_chunk_uncompressed_bytes": 1120937,
+    "chunks_read": 205,
+    "chunks_skipped": 0,
+    "chunk_filter_used": true,
+    "messages_decoded": 24892,
+    "file_bytes": 152310520
+  },
+  "limits": [
+    "Offline check of a recording. It does not command the robot.",
+    "Not a certified safety function, not ISO 10218 evidence, and not a metal or shop release.",
+    "This tool did not witness the robot. recording_class is a declaration, not a measurement.",
+    "Force direction, actuator effort semantics, and physical applicability come from the config. A topic name is not that evidence.",
+    "Image, point-cloud, laser, and camera-info payloads are not decoded and are not retained.",
+    "A time gap is not a proven dropped sensor message. These message types do not carry a sensor sequence.",
+    "Repeated joint targets without a command id are not replay attacks."
+  ]
+}

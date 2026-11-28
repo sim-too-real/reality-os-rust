@@ -1,0 +1,18 @@
+name: shadow-data-check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - name: regression tests
+        run: cargo test -p realityos-verify --lib regression::
+      # Exit 5 is an unfinished strict check. A job that continues after that
+      # status would treat a requested but incomplete check as success.
+      - name: strict incomplete check is not success
+        run: cargo test -p realityos-verify --lib dataset_use_is_relative_and_does_not_invent_a_score

@@ -1,0 +1,21 @@
+{
+  "schema": "realityos.regression_config/v1",
+  "robot_id": "festo_esbf_bs_32_400_10p",
+  "task_id": "drive_torque_screen",
+  "condition_id": "synthetic_sample_above_datasheet",
+  "recording_class": "synthetic_fixture",
+  "semantics_source": "Same synthetic sample, no engineering-data claim attached.",
+  "clock": {"domain": "log_time"},
+  "units": {"joint_position": "rad", "joint_effort": "nm"},
+  "topics": {"joint_state": ["/joint_states"]},
+  "joints": [
+    {
+      "name": "drive",
+      "identity": "festo/8022568/drive",
+      "joint_type": "revolute",
+      "position_unit": "rad",
+      "effort_semantics": "unavailable"
+    }
+  ],
+  "integrity": {"expected_topics": ["/joint_states"]}
+}

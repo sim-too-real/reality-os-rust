@@ -56,13 +56,17 @@ pub fn run_checks(
     decoded: &DecodedRecording,
     path: &Path,
 ) -> Vec<CheckReport> {
-    vec![
+    let mut checks = vec![
         integrity(config, inspection, decoded),
         motion(config, decoded),
         contact(config, decoded, path),
         command(config, decoded),
         end_effector_pose(config, decoded),
-    ]
+    ];
+    if !config.dataset_use.intended_use.trim().is_empty() {
+        checks.push(dataset_suitability(config, inspection, decoded, &checks));
+    }
+    checks
 }
 
 fn integrity(config: &Config, inspection: &Inspection, decoded: &DecodedRecording) -> CheckReport {
@@ -222,6 +226,7 @@ fn integrity(config: &Config, inspection: &Inspection, decoded: &DecodedRecordin
     }
     let mut clock_series_withheld = false;
     let mut topics_in_series = BTreeSet::new();
+    let mut stream_spans: Vec<(String, i64, i64, usize)> = Vec::new();
     for (topic, mut samples) in series {
         topics_in_series.insert(topic.clone());
         if let Some(skipped) = untimed_clock.get(&topic).copied() {
@@ -238,6 +243,19 @@ fn integrity(config: &Config, inspection: &Inspection, decoded: &DecodedRecordin
             continue;
         }
         samples.sort_by_key(|sample| sample.0);
+        if let (Some(first), Some(last)) = (samples.first(), samples.last()) {
+            stream_spans.push((topic.clone(), first.0, last.0, samples.len()));
+            check.observations.push(obs(
+                &topic,
+                "stream_coverage",
+                json!({
+                    "clock": config.clock.domain,
+                    "samples": samples.len(),
+                    "first_ns": first.0,
+                    "last_ns": last.0,
+                }),
+            ));
+        }
         let mut gaps = Vec::new();
         let sequence_unused = samples.iter().all(|sample| sample.1 == 0);
         let mut worst_gap = 0u64;
@@ -330,10 +348,23 @@ fn integrity(config: &Config, inspection: &Inspection, decoded: &DecodedRecordin
                 json!({"count": sequence_backwards}),
             ));
         }
-        if let Some(median) = median_u64(&mut intervals) {
-            check
-                .observations
-                .push(obs(&topic, "median_interval_ns", json!(median)));
+        if !intervals.is_empty() {
+            let min_interval = intervals.iter().copied().min();
+            let max_interval = intervals.iter().copied().max();
+            if let Some(median) = median_u64(&mut intervals) {
+                check
+                    .observations
+                    .push(obs(&topic, "median_interval_ns", json!(median)));
+                check.observations.push(obs(
+                    &topic,
+                    "interval_span_ns",
+                    json!({
+                        "min_positive_interval_ns": min_interval,
+                        "max_interval_ns": max_interval,
+                        "note": "These are intervals on the configured clock. A short interval amplifies a backward difference. This is not a sampling-rate specification.",
+                    }),
+                ));
+            }
         }
         check
             .observations
@@ -421,6 +452,59 @@ fn integrity(config: &Config, inspection: &Inspection, decoded: &DecodedRecordin
                 json!("compare_header_and_log is true and stale_ns was not set"),
             ));
         }
+    }
+    if stream_spans.len() >= 2 {
+        let continuous: Vec<_> = stream_spans
+            .iter()
+            .filter(|span| span.3 >= 2)
+            .cloned()
+            .collect();
+        let overlap_source = if continuous.len() >= 2 {
+            continuous.as_slice()
+        } else {
+            stream_spans.as_slice()
+        };
+        let overlap_start = overlap_source.iter().map(|span| span.1).max();
+        let overlap_end = overlap_source.iter().map(|span| span.2).min();
+        let overlap_ns = match (overlap_start, overlap_end) {
+            (Some(start), Some(end)) if end >= start => Some(end - start),
+            _ => None,
+        };
+        let streams: Vec<_> = stream_spans
+            .iter()
+            .map(|(topic, first, last, count)| {
+                json!({
+                    "topic": topic,
+                    "first_ns": first,
+                    "last_ns": last,
+                    "samples": count,
+                    "in_overlap": *count >= 2 || continuous.len() < 2,
+                })
+            })
+            .collect();
+        check.observations.push(obs(
+            "recording",
+            "cross_stream_coverage",
+            json!({
+                "clock": config.clock.domain,
+                "streams": streams,
+                "overlap_start_ns": overlap_start,
+                "overlap_end_ns": overlap_end,
+                "overlap_ns": overlap_ns,
+                "overlap_empty": overlap_ns.is_none(),
+                "single_sample_topics_excluded": continuous.len() >= 2,
+                "note": "Overlap is the intersection of decoded streams that have at least two samples on the configured clock. A one-sample topic does not empty that intersection. The overlap is not proof that the streams observed one physical event, and a recorder timestamp is not a capture timestamp.",
+            }),
+        ));
+    }
+    if inspection.channels.iter().any(|channel| {
+        channel.support.status == "bulk_skipped"
+            || channel.schema_name.contains("Image")
+            || channel.schema_name.contains("CameraInfo")
+    }) {
+        check.limitations.push(
+            "Compressed image and camera-info payloads were not decoded. A recorder timestamp on those channels is not a capture timestamp, so vision-action alignment was not verified.".into(),
+        );
     }
     check
 }
@@ -951,8 +1035,6 @@ fn resolve_effort(joint: &super::JointConfig) -> EffortBound {
         "n" => "force",
         _ => "",
     };
-    let hash_ok =
-        is_sha256_hex(&claim.evidence_sha256) && is_sha256_hex(&claim.original_evidence_sha256);
     let identity_ok = claim.component_identity == joint.identity
         && claim.decision_subject == joint.identity
         && !joint.identity.is_empty();
@@ -963,36 +1045,62 @@ fn resolve_effort(joint: &super::JointConfig) -> EffortBound {
     let semantics_agree = joint.effort_semantics.is_empty()
         || joint.effort_semantics == "unavailable"
         || joint.effort_semantics == claim_semantics;
-    let acceptable = claim.schema == "ed.local-limit-claim/v1"
-        && claim.applicable
+    let fields_ok = claim.schema == "ed.local-limit-claim/v1"
         && claim.conflicts.is_empty()
         && claim.rights_permitted_use == "local_engineering_use"
         && claim.quantity == "effort"
         && !claim_semantics.is_empty()
         && identity_ok
-        && hash_ok
+        && is_sha256_hex(&claim.original_evidence_sha256)
         && operator_agrees
         && semantics_agree
         && claim.value.is_finite()
         && claim.value > 0.0
         && !claim.project_id.trim().is_empty()
         && !claim.source_id.trim().is_empty()
-        && !claim.source_revision.trim().is_empty();
-    if acceptable {
+        && !claim.source_revision.trim().is_empty()
+        && !claim.applicability_note.trim().is_empty()
+        && !claim.uncertainty_note.trim().is_empty();
+    let recomputed = super::local_limit_import_sha256(claim).ok();
+    let hash_matches = recomputed.as_deref() == Some(claim.evidence_sha256.as_str());
+    let file_checked = if claim.original_evidence_path.trim().is_empty() {
+        None
+    } else {
+        match super::sha256_file(Path::new(&claim.original_evidence_path)) {
+            Ok(hash) if hash == claim.original_evidence_sha256 => Some(true),
+            _ => Some(false),
+        }
+    };
+    let file_ok = file_checked != Some(false);
+    if fields_ok && hash_matches && file_ok {
+        let file_note = if file_checked == Some(true) {
+            "original-file-checked"
+        } else {
+            "original-file-not-reread"
+        };
         return EffortBound::Apply {
             limit: claim.value,
             semantics: claim_semantics.to_string(),
-            source: format!("{}@{}", claim.source_id, claim.source_revision),
+            source: format!(
+                "{}@{}; import-hash-checked; {file_note}",
+                claim.source_id, claim.source_revision
+            ),
         };
     }
-    EffortBound::Withheld(format!(
-        "effort bound withheld; {}",
-        if claim.reason.is_empty() {
-            "the engineering-data claim is not applicable to this joint"
-        } else {
-            claim.reason.as_str()
-        }
-    ))
+    let why = if !hash_matches {
+        "evidence_sha256 does not match the import document; the declared hash and applicable flag were not trusted"
+    } else if file_checked == Some(false) {
+        "original evidence file was not read or its hash does not match original_evidence_sha256"
+    } else if !identity_ok {
+        "component identity does not match the decision subject"
+    } else if claim.rights_permitted_use != "local_engineering_use" {
+        "rights do not grant local_engineering_use; possession is not permission"
+    } else if claim.reason.is_empty() {
+        "the engineering-data claim is not applicable to this joint"
+    } else {
+        claim.reason.as_str()
+    };
+    EffortBound::Withheld(format!("effort bound withheld; {why}"))
 }
 
 fn operator_effort(joint: &super::JointConfig) -> EffortBound {
@@ -1354,6 +1462,7 @@ fn note_header_log(check: &mut CheckReport, config: &Config, decoded: &DecodedRe
         "header_minus_log_ns is the header stamp minus the MCAP log time at the largest absolute difference on that topic. median_header_minus_log_ns is the middle of the samples that have a header, so a large median is an offset across the topic and not one extreme sample. It is not a proven sensor drop. The difference becomes an anomaly only when clock.compare_header_and_log is true and integrity.stale_ns is set.".into(),
     );
     for (topic, row) in &mut rows {
+        let halves = header_offset_halves(&row.deltas);
         let median = median_i64(&mut row.deltas);
         let min_delta = row.deltas.iter().copied().min();
         let max_delta = row.deltas.iter().copied().max();
@@ -1369,10 +1478,24 @@ fn note_header_log(check: &mut CheckReport, config: &Config, decoded: &DecodedRe
                 "median_header_minus_log_ns": median,
                 "min_header_minus_log_ns": min_delta,
                 "max_header_minus_log_ns": max_delta,
+                "early_median_header_minus_log_ns": halves.map(|item| item.0),
+                "late_median_header_minus_log_ns": halves.map(|item| item.1),
+                "header_offset_drift_ns": halves.map(|item| item.1 - item.0),
                 "bound_applied": bound_applied,
+                "drift_note": "Drift is the late-half median minus the early-half median in log-time order. It is not a proven clock correction and it is not sensor latency.",
             }),
         ));
     }
+}
+
+fn header_offset_halves(deltas: &[i64]) -> Option<(f64, f64)> {
+    if deltas.len() < 4 {
+        return None;
+    }
+    let mid = deltas.len() / 2;
+    let mut early = deltas[..mid].to_vec();
+    let mut late = deltas[mid..].to_vec();
+    Some((median_i64(&mut early)?, median_i64(&mut late)?))
 }
 
 fn median_i64(values: &mut [i64]) -> Option<f64> {
@@ -3125,6 +3248,9 @@ pub fn position_deltas(
         limitations.push(
             "Position deltas stay observations until task_id, condition_id, and compare.requirement_id are all set. An empty identity is not an aligned regression.".into(),
         );
+        limitations.push(
+            "Two recordings of a task are not a software regression by themselves. Normalized-time position differences include ordinary task variation until compare.requirement_id names an engineering-version change.".into(),
+        );
     }
     let mut compared = false;
     if !config.topics.joint_state.is_empty() {
@@ -3682,6 +3808,363 @@ fn violation(
     }
 }
 
+fn dataset_suitability(
+    config: &Config,
+    inspection: &Inspection,
+    decoded: &DecodedRecording,
+    prior: &[CheckReport],
+) -> CheckReport {
+    let mut check = blank(
+        "dataset_use",
+        vec![
+            "dataset_use.intended_use".into(),
+            "dataset_use.required_topics".into(),
+            "dataset_use.required_evidence".into(),
+            "decoded channels and samples".into(),
+        ],
+        "Suitability is relative to the named use. It is not a universal quality score. An all-zero field is not a sensor fault without applicable semantics. A header-log difference is not proven latency. Recorder time on an unread camera payload is not a capture timestamp.",
+    );
+    check.threshold_source = "dataset_use in the config; no numeric quality score is computed".into();
+    check.limitations.extend([
+        "The source recording is not deleted or modified.".into(),
+        "This is not an industrial functional-safety conclusion.".into(),
+        "Unusual or imperfect episodes stay in the report when they are useful for evaluation.".into(),
+    ]);
+    let mut rank = 0u8;
+    let mut reasons: Vec<String> = Vec::new();
+    let bump = |rank: &mut u8, next: u8| {
+        if next > *rank {
+            *rank = next;
+        }
+    };
+    if config.dataset_use.required_topics.is_empty()
+        && config.dataset_use.required_evidence.is_empty()
+    {
+        bump(&mut rank, 3);
+        reasons.push(
+            "no required topic or evidence was named, so the episode was not called suitable".into(),
+        );
+    }
+    for topic in &config.dataset_use.required_topics {
+        match inspection
+            .channels
+            .iter()
+            .find(|channel| &channel.topic == topic)
+        {
+            None => {
+                bump(&mut rank, 4);
+                reasons.push(format!("required topic {topic} is not in the recording"));
+            }
+            Some(channel) if channel.message_count == Some(0) => {
+                bump(&mut rank, 4);
+                reasons.push(format!("required topic {topic} has no messages"));
+            }
+            Some(_) => {}
+        }
+    }
+    for finding in prior.iter().flat_map(|item| item.findings.iter()) {
+        if finding.kind == "requirement_violation" {
+            bump(&mut rank, 4);
+            reasons.push(format!(
+                "configured requirement {} on {} is a violation",
+                finding.requirement_id, finding.subject
+            ));
+        }
+    }
+    let joint_samples: Vec<_> = decoded
+        .joints
+        .iter()
+        .filter(|sample| {
+            config.topics.joint_state.is_empty()
+                || config
+                    .topics
+                    .joint_state
+                    .iter()
+                    .any(|topic| topic == &sample.topic)
+        })
+        .collect();
+    for token in &config.dataset_use.required_evidence {
+        match token.as_str() {
+            "joint_position" => {
+                let finite = joint_samples.iter().any(|sample| {
+                    sample.position.iter().any(|value| value.is_finite())
+                });
+                if !finite {
+                    bump(&mut rank, 3);
+                    reasons.push(
+                        "no finite joint position was decoded for the named use".into(),
+                    );
+                }
+            }
+            "joint_velocity" => judge_velocity(config, &joint_samples, &mut rank, &mut reasons),
+            "joint_effort" => judge_effort_evidence(config, &joint_samples, &mut rank, &mut reasons),
+            "wrench" => {
+                if decoded.wrenches.is_empty() {
+                    bump(&mut rank, 3);
+                    reasons.push("no wrench samples were decoded".into());
+                } else if config.units.wrench_force.trim().is_empty()
+                    || config.units.wrench_force == "unspecified"
+                    || config.units.wrench_torque.trim().is_empty()
+                    || config.units.wrench_torque == "unspecified"
+                {
+                    bump(&mut rank, 1);
+                    reasons.push(
+                        "wrench samples were decoded and their unit is unspecified, so no force or torque limit was applied"
+                            .into(),
+                    );
+                }
+            }
+            "camera_capture_timestamp" => {
+                bump(&mut rank, 3);
+                reasons.push(
+                    "camera payloads were not decoded, so capture timestamps are unavailable. Recorder time is not vision-action alignment."
+                        .into(),
+                );
+            }
+            "outcome_label" => {
+                bump(&mut rank, 3);
+                reasons.push(
+                    "no independently documented episode outcome was read from the recording. A task string is not a success or failure label."
+                        .into(),
+                );
+            }
+            "header_log_relationship" => {
+                judge_header_relationship(decoded, &mut rank, &mut reasons)
+            }
+            _ => {
+                bump(&mut rank, 3);
+                reasons.push(format!("evidence token {token} was not evaluated"));
+            }
+        }
+    }
+    let verdict = match rank {
+        4 => "incompatible",
+        3 => "insufficient_evidence",
+        2 => "requires_investigation",
+        1 => "suitable_with_limitations",
+        _ => "suitable",
+    };
+    if !config.dataset_use.notes.trim().is_empty() {
+        reasons.push(config.dataset_use.notes.clone());
+    }
+    check.observations.push(obs(
+        "dataset_use",
+        "suitability",
+        json!({
+            "intended_use": config.dataset_use.intended_use,
+            "verdict": verdict,
+            "reasons": reasons.clone(),
+            "not_a_universal_score": true,
+        }),
+    ));
+    match verdict {
+        "incompatible" => {
+            check.applicability = "applicable".into();
+            check.applicability_reason = format!(
+                "the recording was judged against {}",
+                config.dataset_use.intended_use
+            );
+            check.findings.push(violation(
+                None,
+                &config.dataset_use.intended_use,
+                &config.dataset_use.intended_use,
+                format!(
+                    "the recording is incompatible with {}",
+                    config.dataset_use.intended_use
+                ),
+                json!({"verdict": verdict, "reasons": reasons}),
+            ));
+        }
+        "insufficient_evidence" | "requires_investigation" => {
+            check.applicability = "inconclusive".into();
+            check.applicability_reason = format!(
+                "{verdict} for {}; this is not a completed suitability pass and not, by itself, a requirement violation",
+                config.dataset_use.intended_use
+            );
+        }
+        _ => {
+            check.applicability = "applicable".into();
+            check.applicability_reason = format!(
+                "{verdict} for {}",
+                config.dataset_use.intended_use
+            );
+        }
+    }
+    check
+}
+
+fn judge_velocity(
+    config: &Config,
+    samples: &[&realityos_ros2::native::JointSample],
+    rank: &mut u8,
+    reasons: &mut Vec<String>,
+) {
+    let bump = |rank: &mut u8, next: u8| {
+        if next > *rank {
+            *rank = next;
+        }
+    };
+    if samples.is_empty() {
+        bump(rank, 3);
+        reasons.push("no joint samples were decoded, so velocity was not assessed".into());
+        return;
+    }
+    let mut absent = 0u64;
+    let mut zero = 0u64;
+    let mut nonzero = 0u64;
+    let mut misaligned = 0u64;
+    let mut nonfinite = 0u64;
+    for sample in samples {
+        if sample.velocity.is_empty() {
+            absent += sample.name.len().max(1) as u64;
+            continue;
+        }
+        if sample.velocity.len() != sample.name.len() {
+            misaligned += 1;
+            continue;
+        }
+        for value in &sample.velocity {
+            if !value.is_finite() {
+                nonfinite += 1;
+            } else if value.abs() == 0.0 {
+                zero += 1;
+            } else {
+                nonzero += 1;
+            }
+        }
+    }
+    if misaligned > 0 || nonfinite > 0 {
+        bump(rank, 2);
+        reasons.push(format!(
+            "{misaligned} joint message(s) have a velocity array that does not match the names, and {nonfinite} velocity value(s) are not finite. That is not a confirmed sensor fault."
+        ));
+    }
+    if nonzero == 0 && zero == 0 {
+        bump(rank, 3);
+        reasons.push("the velocity field is absent, so it was not used as a speed".into());
+        return;
+    }
+    let unit = config.units.joint_velocity.trim();
+    if nonzero == 0 {
+        bump(rank, 2);
+        reasons.push(format!(
+            "every decoded velocity value is 0 ({zero} values, {absent} absent). An all-zero field is not classified as a sensor fault. The configured velocity unit is '{}'.",
+            if unit.is_empty() { "unset" } else { unit }
+        ));
+    }
+    if unit.is_empty() || unit == "unspecified" {
+        bump(rank, 2);
+        reasons.push(
+            "the velocity unit is unspecified, so the field was not treated as a measured joint speed"
+                .into(),
+        );
+    }
+}
+
+fn judge_effort_evidence(
+    config: &Config,
+    samples: &[&realityos_ros2::native::JointSample],
+    rank: &mut u8,
+    reasons: &mut Vec<String>,
+) {
+    let bump = |rank: &mut u8, next: u8| {
+        if next > *rank {
+            *rank = next;
+        }
+    };
+    let semantics_known = config.joints.iter().any(|joint| {
+        joint.effort_semantics == "torque" || joint.effort_semantics == "force"
+    });
+    if !semantics_known {
+        bump(rank, 3);
+        reasons.push(
+            "effort semantics are unavailable, so the effort field was not classified as torque, force, or a sensor fault"
+                .into(),
+        );
+        return;
+    }
+    let mut nonzero = 0u64;
+    let mut present = 0u64;
+    for sample in samples {
+        if sample.effort.len() != sample.name.len() {
+            continue;
+        }
+        for value in &sample.effort {
+            if value.is_finite() {
+                present += 1;
+                if value.abs() > 0.0 {
+                    nonzero += 1;
+                }
+            }
+        }
+    }
+    if present == 0 {
+        bump(rank, 3);
+        reasons.push("no finite effort value was aligned with a joint name".into());
+    } else if nonzero == 0 {
+        bump(rank, 2);
+        reasons.push(
+            "every aligned effort value is 0. That is not, by itself, a confirmed sensor failure."
+                .into(),
+        );
+    }
+}
+
+fn judge_header_relationship(
+    decoded: &DecodedRecording,
+    rank: &mut u8,
+    reasons: &mut Vec<String>,
+) {
+    let bump = |rank: &mut u8, next: u8| {
+        if next > *rank {
+            *rank = next;
+        }
+    };
+    let mut by_topic: BTreeMap<String, Vec<i64>> = BTreeMap::new();
+    let mut absorb = |topic: &str, time: &SampleTime| {
+        let Some(header) = time.header_ns else {
+            return;
+        };
+        let Ok(log) = i64::try_from(time.log_time_ns) else {
+            return;
+        };
+        by_topic
+            .entry(topic.to_string())
+            .or_default()
+            .push(header.saturating_sub(log));
+    };
+    for sample in &decoded.joints {
+        absorb(&sample.topic, &sample.time);
+    }
+    for sample in &decoded.wrenches {
+        absorb(&sample.topic, &sample.time);
+    }
+    for sample in &decoded.poses {
+        absorb(&sample.topic, &sample.time);
+    }
+    if by_topic.is_empty() {
+        bump(rank, 3);
+        reasons.push("no header stamps were decoded, so clock relationship was not assessed".into());
+        return;
+    }
+    for (topic, deltas) in &mut by_topic {
+        let Some(median) = median_i64(deltas) else {
+            continue;
+        };
+        if median.abs() > 20_000_000.0 {
+            bump(rank, 2);
+            reasons.push(format!(
+                "{topic} median header-minus-log is {median} ns. That offset is not a proven sensor latency and not vision-action desynchronization."
+            ));
+        } else if median.abs() > 1_000_000.0 {
+            bump(rank, 1);
+            reasons.push(format!(
+                "{topic} median header-minus-log is {median} ns. The clocks were not corrected."
+            ));
+        }
+    }
+}
+
 pub fn attach_position_deltas(
     config: &Config,
     baseline: &DecodedRecording,
@@ -3760,6 +4243,7 @@ mod tests {
             numeric: super::super::NumericConfig::default(),
             compare: super::super::CompareConfig::default(),
             shadow_hold: None,
+            dataset_use: super::super::DatasetUseConfig::default(),
         }
     }
 
@@ -5429,12 +5913,14 @@ mod tests {
             unit: "nm".into(),
             value: 1.0,
             uncertainty_note: "fixture value with no measurement uncertainty".into(),
+            applicability_note: "synthetic actuator identity only".into(),
             rights_permitted_use: rights.into(),
             source_id: "fixture-policy:actuator-limit".into(),
             source_revision: "v1".into(),
             evidence_sha256: "cd".repeat(32),
             original_evidence_sha256: "ab".repeat(32),
             applicable,
+            original_evidence_path: String::new(),
             conflicts: Vec::new(),
             reason: if applicable {
                 "applicable to the named decision subject".into()
@@ -6363,5 +6849,210 @@ mod tests {
             .find(|finding| finding.summary.contains("position envelope"))
             .expect("envelope");
         assert_eq!(finding.timestamp_ns, Some(1_000));
+    }
+
+    #[test]
+    fn dataset_use_is_relative_and_does_not_invent_a_score() {
+        let decoded = DecodedRecording {
+            joints: vec![joint("/joint_states", 0, 1, 0.2, vec![0.0])],
+            ..DecodedRecording::default()
+        };
+        let inspection = inspection(&[("/joint_states", "sensor_msgs/JointState", "decodable")]);
+        let mut cfg = config();
+        let plain = run_checks(&cfg, &inspection, &decoded, std::path::Path::new("plain"));
+        assert!(plain.iter().all(|check| check.id != "dataset_use"));
+        cfg.dataset_use.intended_use = "review_joint_position".into();
+        cfg.dataset_use.required_topics = vec!["/joint_states".into()];
+        cfg.dataset_use.required_evidence = vec!["joint_position".into()];
+        let suitable = run_checks(&cfg, &inspection, &decoded, std::path::Path::new("use"));
+        let check = suitable
+            .iter()
+            .find(|item| item.id == "dataset_use")
+            .expect("dataset use");
+        assert_eq!(check.applicability, "applicable");
+        assert_eq!(check.observations[0].value["verdict"], "suitable");
+        assert!(check.findings.is_empty());
+        cfg.dataset_use.required_topics = vec!["/missing".into()];
+        let incompatible = run_checks(
+            &cfg,
+            &inspection,
+            &decoded,
+            std::path::Path::new("missing"),
+        );
+        let rejected = incompatible
+            .iter()
+            .find(|item| item.id == "dataset_use")
+            .expect("rejected use");
+        assert_eq!(rejected.observations[0].value["verdict"], "incompatible");
+        assert!(rejected
+            .findings
+            .iter()
+            .any(|finding| finding.kind == "requirement_violation"));
+        cfg.dataset_use.required_topics = vec!["/joint_states".into()];
+        cfg.dataset_use.required_evidence = vec![
+            "joint_position".into(),
+            "joint_velocity".into(),
+            "camera_capture_timestamp".into(),
+        ];
+        let mut zero_velocity = joint("/joint_states", 0, 1, 0.2, vec![0.0]);
+        zero_velocity.velocity = vec![0.0];
+        let decoded = DecodedRecording {
+            joints: vec![zero_velocity],
+            ..DecodedRecording::default()
+        };
+        let investigated = run_checks(
+            &cfg,
+            &inspection,
+            &decoded,
+            std::path::Path::new("camera"),
+        );
+        let open = investigated
+            .iter()
+            .find(|item| item.id == "dataset_use")
+            .expect("open use");
+        assert_eq!(open.observations[0].value["verdict"], "insufficient_evidence");
+        assert_eq!(open.applicability, "inconclusive");
+        assert!(open.findings.is_empty());
+        let text = open.observations[0].value["reasons"].to_string();
+        assert!(text.contains("not vision-action alignment"));
+        assert!(text.contains("not classified as a sensor fault"));
+        assert_eq!(super::super::exit_status(&investigated, true), 5);
+        assert_eq!(super::super::exit_status(&investigated, false), 0);
+    }
+
+    #[test]
+    fn a_file_backed_effort_limit_changes_only_the_named_actuator() {
+        let dir = std::env::temp_dir().join("realityos-festo-limit-test");
+        let _ = std::fs::create_dir_all(&dir);
+        let evidence = dir.join("drive-torque.txt");
+        std::fs::write(
+            &evidence,
+            "Max. drive torque 2 Nm\nPart number: 8022568\nAmbient temperature 0 C to 60 C\nDuty cycle 100%\n",
+        )
+        .expect("evidence");
+        let file_hash = super::super::sha256_file(&evidence).expect("hash evidence");
+        let mut claim = effort_claim("festo/8022568/drive", true, "local_engineering_use");
+        claim.value = 2.0;
+        claim.source_id = "festo-datasheet:8022568".into();
+        claim.source_revision = "sheet-text-2026-11-28".into();
+        claim.uncertainty_note =
+            "datasheet states 2 Nm; no separate uncertainty interval is printed".into();
+        claim.applicability_note =
+            "ESBF-BS-32-400-10P drive torque at the stated ambient range; not a DualArx joint"
+                .into();
+        claim.original_evidence_sha256 = file_hash;
+        claim.original_evidence_path = evidence.display().to_string();
+        claim.evidence_sha256 = super::super::local_limit_import_sha256(&claim).expect("import hash");
+        claim.applicable = false;
+        let decoded = DecodedRecording {
+            joints: vec![joint("/joint_states", 0, 1, 0.0, vec![3.0])],
+            ..DecodedRecording::default()
+        };
+        let mut named = config();
+        named.joints[0].identity = "festo/8022568/drive".into();
+        named.joints[0].effort_semantics = "unavailable".into();
+        named.joints[0].effort_claim = Some(claim.clone());
+        let applied = motion(&named, &decoded);
+        assert!(applied.findings.iter().any(|finding| {
+            finding.kind == "requirement_violation"
+                && finding.summary.contains("festo-datasheet:8022568")
+                && finding.summary.contains("original-file-checked")
+        }));
+        let mut other = config();
+        other.joints[0].effort_claim = Some(claim.clone());
+        let withheld = motion(&other, &decoded);
+        assert!(withheld.observations.iter().any(|item| {
+            item.name == "effort_claim"
+                && item.value.as_str().unwrap_or("").contains("does not match")
+        }));
+        claim.evidence_sha256 = "cd".repeat(32);
+        named.joints[0].effort_claim = Some(claim);
+        let untrusted = motion(&named, &decoded);
+        assert!(untrusted.observations.iter().any(|item| {
+            item.name == "effort_claim"
+                && item.value.as_str().unwrap_or("").contains("were not trusted")
+        }));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn festo_drive_torque_import_hash_matches_the_datasheet_claim() {
+        let mut claim = effort_claim("festo/8022568/drive", false, "local_engineering_use");
+        claim.value = 2.0;
+        claim.source_id =
+            "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/DataSheet/EN_GB/8022568.pdf"
+                .into();
+        claim.source_revision = "datasheet-text-extracted-2026-11-28".into();
+        claim.uncertainty_note =
+            "The sheet prints Max. drive torque 2 Nm and does not print a separate uncertainty interval."
+                .into();
+        claim.applicability_note =
+            "ESBF-BS-32-400-10P max drive torque at ambient 0 C to 60 C and duty cycle 100%. Not a limit for any other robot."
+                .into();
+        claim.original_evidence_sha256 =
+            "623a39059e0e27a58dd0e8fb606516657ccc111cbbe6d6ecc91c6df263acf27b".into();
+        claim.evidence_sha256 =
+            super::super::local_limit_import_sha256(&claim).expect("import hash");
+        assert_eq!(
+            claim.evidence_sha256,
+            "8464238a84543bb35a67922b24a5c7a8d7d1927bf31e8dc60a4d3371f20b5307"
+        );
+    }
+
+    #[test]
+    fn cross_stream_coverage_is_the_clock_intersection_and_not_a_sensor_result() {
+        let cfg = config();
+        let inspection = inspection(&[
+            ("/joint_states", "sensor_msgs/JointState", "decodable"),
+            ("/joint_cmd", "sensor_msgs/JointState", "decodable"),
+        ]);
+        let overlapping = DecodedRecording {
+            joints: vec![
+                joint("/joint_states", 0, 1, 0.0, vec![]),
+                joint("/joint_states", 30_000_000, 2, 0.1, vec![]),
+                joint("/joint_cmd", 10_000_000, 1, 0.0, vec![]),
+                joint("/joint_cmd", 20_000_000, 2, 0.1, vec![]),
+            ],
+            ..DecodedRecording::default()
+        };
+        let report = integrity(&cfg, &inspection, &overlapping);
+        let coverage = report
+            .observations
+            .iter()
+            .find(|item| item.name == "cross_stream_coverage")
+            .expect("coverage");
+        assert_eq!(coverage.value["overlap_ns"], 10_000_000);
+        assert_eq!(coverage.value["overlap_empty"], false);
+        assert!(report.findings.is_empty());
+        let mut with_singleton = overlapping.clone();
+        with_singleton
+            .joints
+            .push(joint("/robot_info", 0, 1, 0.0, vec![]));
+        let kept = integrity(&cfg, &inspection, &with_singleton);
+        let still = kept
+            .observations
+            .iter()
+            .find(|item| item.name == "cross_stream_coverage")
+            .expect("coverage with a one-sample topic");
+        assert_eq!(still.value["overlap_ns"], 10_000_000);
+        assert_eq!(still.value["single_sample_topics_excluded"], true);
+        let separated = DecodedRecording {
+            joints: vec![
+                joint("/joint_states", 0, 1, 0.0, vec![]),
+                joint("/joint_states", 5_000_000, 2, 0.1, vec![]),
+                joint("/joint_cmd", 10_000_000, 1, 0.0, vec![]),
+                joint("/joint_cmd", 20_000_000, 2, 0.1, vec![]),
+            ],
+            ..DecodedRecording::default()
+        };
+        let apart = integrity(&cfg, &inspection, &separated);
+        let empty = apart
+            .observations
+            .iter()
+            .find(|item| item.name == "cross_stream_coverage")
+            .expect("empty coverage");
+        assert_eq!(empty.value["overlap_empty"], true);
+        assert!(empty.value["overlap_ns"].is_null());
+        assert!(apart.findings.is_empty());
     }
 }

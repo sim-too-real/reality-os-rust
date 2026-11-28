@@ -73,6 +73,9 @@ pub struct Config {
     pub compare: CompareConfig,
     #[serde(default)]
     pub shadow_hold: Option<crate::shadow_hold::Requirements>,
+    /// Suitability for one named use. Empty `intended_use` leaves the check off.
+    #[serde(default)]
+    pub dataset_use: DatasetUseConfig,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -185,6 +188,27 @@ pub struct EffortClaim {
     #[serde(default)]
     pub conflicts: Vec<String>,
     pub reason: String,
+    /// Operating-condition note from the import. Required for the judgment hash.
+    #[serde(default)]
+    pub applicability_note: String,
+    /// Local file whose bytes must hash to `original_evidence_sha256`.
+    /// Empty means that file was not re-read.
+    #[serde(default)]
+    pub original_evidence_path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct DatasetUseConfig {
+    #[serde(default)]
+    pub intended_use: String,
+    #[serde(default)]
+    pub required_topics: Vec<String>,
+    /// `joint_position`, `joint_velocity`, `joint_effort`, `wrench`,
+    /// `camera_capture_timestamp`, `outcome_label`, or `header_log_relationship`.
+    #[serde(default)]
+    pub required_evidence: Vec<String>,
+    #[serde(default)]
+    pub notes: String,
 }
 
 fn effort_unavailable() -> String {
@@ -466,7 +490,71 @@ pub fn validate_config(config: &Config) -> Result<(), RegError> {
             )));
         }
     }
+    let use_requested = !config.dataset_use.intended_use.trim().is_empty();
+    if !use_requested
+        && (!config.dataset_use.required_topics.is_empty()
+            || !config.dataset_use.required_evidence.is_empty())
+    {
+        return Err(RegError(
+            "dataset_use.intended_use is required when topics or evidence are listed".into(),
+        ));
+    }
+    if use_requested {
+        for token in &config.dataset_use.required_evidence {
+            if !matches!(
+                token.as_str(),
+                "joint_position"
+                    | "joint_velocity"
+                    | "joint_effort"
+                    | "wrench"
+                    | "camera_capture_timestamp"
+                    | "outcome_label"
+                    | "header_log_relationship"
+            ) {
+                return Err(RegError(format!(
+                    "dataset_use.required_evidence token {token} is not recognized"
+                )));
+            }
+        }
+    }
     Ok(())
+}
+
+/// SHA-256 of the engineering-data import document, using that crate's field order.
+/// The embedded `applicable` flag is not part of this hash and is not trusted.
+pub fn local_limit_import_sha256(claim: &EffortClaim) -> Result<String, RegError> {
+    #[derive(Serialize)]
+    struct ImportView<'a> {
+        schema: &'a str,
+        project_id: &'a str,
+        source_id: &'a str,
+        source_revision: &'a str,
+        rights_permitted_use: &'a str,
+        component_identity: &'a str,
+        quantity: &'a str,
+        unit: &'a str,
+        value: f64,
+        uncertainty_note: &'a str,
+        applicability_note: &'a str,
+        conflicts: &'a [String],
+        original_evidence_sha256: &'a str,
+    }
+    let view = ImportView {
+        schema: "ed.local-limit-import/v1",
+        project_id: &claim.project_id,
+        source_id: &claim.source_id,
+        source_revision: &claim.source_revision,
+        rights_permitted_use: &claim.rights_permitted_use,
+        component_identity: &claim.component_identity,
+        quantity: &claim.quantity,
+        unit: &claim.unit,
+        value: claim.value,
+        uncertainty_note: &claim.uncertainty_note,
+        applicability_note: &claim.applicability_note,
+        conflicts: &claim.conflicts,
+        original_evidence_sha256: &claim.original_evidence_sha256,
+    };
+    sha256_bytes(&serde_json::to_vec(&view).map_err(|err| RegError(err.to_string()))?)
 }
 
 pub fn check_path(path: &Path, config: &Config) -> Result<Report, RegError> {

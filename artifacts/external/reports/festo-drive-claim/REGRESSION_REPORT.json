@@ -1,0 +1,278 @@
+{
+  "schema": "realityos.regression_report/v1",
+  "classification": "OFFLINE_RECORDED_DATA_CHECK; NOT_A_SAFETY_CONTROLLER; NOT_ADMITTED; NOT_A_PHYSICAL_MEASUREMENT",
+  "tool_confirmed_physical_measurement": false,
+  "robot_id": "festo_esbf_bs_32_400_10p",
+  "task_id": "drive_torque_screen",
+  "condition_id": "synthetic_sample_above_datasheet",
+  "recording_class": "synthetic_fixture",
+  "recording_sha256": "88f505b65cddd48e599c106e74c380b2867b150eac15dafe61990bb3119b8fa0",
+  "config_sha256": "b0733ca4d77d522f182f01dd2c068e3210dc4cee3f78378b624c1794f9d5e956",
+  "evidence_sha256": "5dfedf32963eb806b5188dad9294d596700d6f65475f8b29ed3edfc877d70a8b",
+  "exit_class": "requirement_violation",
+  "inspection": {
+    "profile": "ros2",
+    "library": "realityos-ros2-native/v1",
+    "summary_present": true,
+    "start_time_ns": 1000000000,
+    "end_time_ns": 1000000000,
+    "duration_ns": 0,
+    "message_count": 2,
+    "chunk_count": 1,
+    "compression": [
+      "zstd"
+    ],
+    "max_uncompressed_chunk_bytes": 714,
+    "max_compressed_chunk_bytes": 322,
+    "channels": [
+      {
+        "id": 1,
+        "topic": "/joint_states",
+        "schema_name": "sensor_msgs/msg/JointState",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 1,
+        "schema_text_bytes": 252,
+        "support": {
+          "status": "decodable",
+          "kind": "sensor_msgs/JointState",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      },
+      {
+        "id": 2,
+        "topic": "/wrench",
+        "schema_name": "geometry_msgs/WrenchStamped",
+        "schema_encoding": "ros2msg",
+        "message_encoding": "cdr",
+        "message_count": 1,
+        "schema_text_bytes": 59,
+        "support": {
+          "status": "decodable",
+          "kind": "geometry_msgs/WrenchStamped",
+          "unsupported_fields": [],
+          "notes": []
+        }
+      }
+    ],
+    "notes": []
+  },
+  "fingerprints": {
+    "/joint_states": "b1b4463a15b36a248b365ed5fd3da1c777f142471f6c8367f593701785cedfe7"
+  },
+  "checks": [
+    {
+      "id": "recording_integrity",
+      "inputs": [
+        "channel summary",
+        "configured clock",
+        "mcap recorder sequence",
+        "decoded std_msgs/String payloads"
+      ],
+      "assumptions": [
+        "Applicability of a gap or sequence finding requires the configured clock or the recorder sequence. A topic name is not used as a sensor-health signal."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "timestamps use the configured log_time clock",
+      "threshold_source": "no gap or stale bound was configured",
+      "findings": [],
+      "observations": [
+        {
+          "subject": "/joint_states",
+          "name": "header_vs_log",
+          "value": {
+            "bound_applied": false,
+            "drift_note": "Drift is the late-half median minus the early-half median in log-time order. It is not a proven clock correction and it is not sensor latency.",
+            "early_median_header_minus_log_ns": null,
+            "header_absent": 0,
+            "header_minus_log_ns": 0,
+            "header_offset_drift_ns": null,
+            "late_median_header_minus_log_ns": null,
+            "log_time_ns": 1000000000,
+            "max_abs_delta_ns": 0,
+            "max_header_minus_log_ns": 0,
+            "median_header_minus_log_ns": 0.0,
+            "min_header_minus_log_ns": 0,
+            "samples": 1
+          }
+        },
+        {
+          "subject": "/joint_states",
+          "name": "message_count",
+          "value": 1
+        },
+        {
+          "subject": "/joint_states",
+          "name": "samples",
+          "value": 1
+        },
+        {
+          "subject": "/joint_states",
+          "name": "stream_coverage",
+          "value": {
+            "clock": "log_time",
+            "first_ns": 1000000000,
+            "last_ns": 1000000000,
+            "samples": 1
+          }
+        },
+        {
+          "subject": "recording",
+          "name": "proven_sensor_drop",
+          "value": "unavailable"
+        }
+      ],
+      "limitations": [
+        "A missing or jumped MCAP sequence is the recorder's sequence. It is not proof that a sensor dropped a sample before the recorder.",
+        "These decoded message types do not carry a sensor sequence, so a proven sensor drop is unavailable.",
+        "Message counts for image and cloud topics come from the MCAP summary. Their payloads were not loaded.",
+        "header_minus_log_ns is the header stamp minus the MCAP log time at the largest absolute difference on that topic. median_header_minus_log_ns is the middle of the samples that have a header, so a large median is an offset across the topic and not one extreme sample. It is not a proven sensor drop. The difference becomes an anomaly only when clock.compare_header_and_log is true and integrity.stale_ns is set."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "actuator_motion",
+      "inputs": [
+        "configured joint identities",
+        "joint state position, velocity, and effort fields"
+      ],
+      "assumptions": [
+        "Limits apply only where the config names the joint, the unit, and the numeric bound."
+      ],
+      "applicability": "applicable",
+      "applicability_reason": "configured joints are checked where samples and units exist",
+      "threshold_source": "joints[].position_min, position_max, velocity_abs_max, effort_abs_max, tracking.position_residual_max, numeric.accel_abs_max, numeric.jerk_abs_max",
+      "findings": [
+        {
+          "kind": "requirement_violation",
+          "severity": "fail",
+          "timestamp_ns": 1000000000,
+          "subject": "/joint_states/drive",
+          "requirement_id": "festo_8022568_max_drive_torque",
+          "summary": "1 sample(s) are at or beyond the absolute torque limit 2 from https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/DataSheet/EN_GB/8022568.pdf@datasheet-text-extracted-2026-11-28; import-hash-checked; original-file-checked",
+          "evidence": {
+            "count": 1,
+            "semantics": "torque",
+            "source": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/DataSheet/EN_GB/8022568.pdf@datasheet-text-extracted-2026-11-28; import-hash-checked; original-file-checked",
+            "worst_abs": 3.0
+          }
+        }
+      ],
+      "observations": [
+        {
+          "subject": "/joint_states/drive",
+          "name": "derivative",
+          "value": {
+            "reason": "insufficient samples",
+            "series": "recorded"
+          }
+        },
+        {
+          "subject": "/joint_states/drive",
+          "name": "position_range",
+          "value": {
+            "max": 0.0,
+            "min": 0.0,
+            "unit": "rad"
+          }
+        },
+        {
+          "subject": "tracking",
+          "name": "command_observation",
+          "value": "not configured"
+        }
+      ],
+      "limitations": [
+        "Effort or torque saturation is unavailable unless effort_semantics is torque or force and effort_abs_max is set, or an applicable ed.local-limit-claim/v1 matches the joint identity. The topic name is not used. A claim that is not applicable withholds an operator effort bound.",
+        "Acceleration and jerk are backward differences on the configured clock. Intervals at or below zero, and intervals above integrity.max_gap_ns when that bound is set, are skipped. min_positive_dt_ns is the shortest interval used anywhere in the estimate. peak_dt_ns is the interval at the reported maximum, and peak_time_ns is that sample's time on the configured clock. The two intervals can differ. Neither value is a measured joint jerk. A command topic is labeled series command and is not observed joint motion.",
+        "A tracking residual above a configured bound is a requirement violation of that bound. It is not an independently confirmed mechanical failure. The observation records the command-clock time of the largest residual.",
+        "The JointState velocity array is reported as velocity_field_abs_max when it is present and aligned with the joint names. That recorded field is not a confirmed joint-speed measurement. The envelope is applied only when velocity_abs_max is set and velocity_unit is not unspecified.",
+        "An effort-limit finding that coincides with a tracking violation is a suspected cause only."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "contact_grasp",
+      "inputs": [
+        "shadow hold profile when configured",
+        "wrench samples whose measurement role is configured"
+      ],
+      "assumptions": [
+        "Per-finger force direction is used only for the frozen shadow-hold finger sample. A wrist wrench without a qualified contact model does not receive that screen."
+      ],
+      "applicability": "unavailable",
+      "applicability_reason": "no shadow-hold profile and no wrench measurement were configured",
+      "threshold_source": "shadow_hold requirements, or wrenches[].force_abs_max and torque_abs_max",
+      "findings": [],
+      "observations": [],
+      "limitations": [
+        "The frozen 21006 screen is the existing post-close rule. It is not a new physical model and it does not confirm a measurement.",
+        "A topic name is not a force direction.",
+        "Frame resolution uses recorded transforms. A missing or non-unit rotation leaves the direction inconclusive."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "command_sequence",
+      "inputs": [
+        "joint trajectory time_from_start",
+        "optional command id topic",
+        "CommandLedger duplicate command id rule"
+      ],
+      "assumptions": [
+        "CommandLedger::check reports replayed command_id only when the same non-empty command id is presented again. Repeated joint targets without an id are not that condition and are not described as replay attacks."
+      ],
+      "applicability": "unavailable",
+      "applicability_reason": "no trajectory, command id topic, or command relationship was configured",
+      "threshold_source": "trajectory time_from_start monotonicity; CommandLedger duplicate id rule when command ids are present",
+      "findings": [],
+      "observations": [],
+      "limitations": [
+        "Repeated legitimate joint commands are not replay attacks. The ledger rule is applied only to configured command ids."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    },
+    {
+      "id": "end_effector_pose",
+      "inputs": [
+        "geometry_msgs/PoseArray position and quaternion fields",
+        "configured pose component bounds"
+      ],
+      "assumptions": [
+        "A pose array index is not a link name. Position components are meters only when units.pose_position is m. A quaternion norm error is dimensionless and is a requirement only when that bound is configured with unit 1."
+      ],
+      "applicability": "unavailable",
+      "applicability_reason": "no pose array topic was configured",
+      "threshold_source": "no pose bound was configured",
+      "findings": [],
+      "observations": [],
+      "limitations": [
+        "The message does not name individual poses. Index 0 is the first pose in the array. The topic-level position maximum mixes every index. The per-index observations do not assign those indexes to links.",
+        "No inverse kinematics or link length is applied. A position number is the field in the message.",
+        "A bound whose unit does not match the configured unit is not applied."
+      ],
+      "reproduction": "realityos-shadow check RECORDING --config CONFIG"
+    }
+  ],
+  "timing": {
+    "wall_time_ms": 4,
+    "bytes_read": 322,
+    "max_chunk_request_bytes": 322,
+    "max_read_chunk_uncompressed_bytes": 714,
+    "chunks_read": 1,
+    "chunks_skipped": 0,
+    "chunk_filter_used": true,
+    "messages_decoded": 1,
+    "file_bytes": 1316
+  },
+  "limits": [
+    "Offline check of a recording. It does not command the robot.",
+    "Not a certified safety function, not ISO 10218 evidence, and not a metal or shop release.",
+    "This tool did not witness the robot. recording_class is a declaration, not a measurement.",
+    "Force direction, actuator effort semantics, and physical applicability come from the config. A topic name is not that evidence.",
+    "Image, point-cloud, laser, and camera-info payloads are not decoded and are not retained.",
+    "A time gap is not a proven dropped sensor message. These message types do not carry a sensor sequence.",
+    "Repeated joint targets without a command id are not replay attacks."
+  ]
+}
