@@ -35,6 +35,8 @@ The musl binary for this commit was rebuilt with `CARGO_TARGET_DIR=/tmp/shadow-l
 
 `version` and `inspect` of the synthetic bag exited 0 on that distro and again on Ubuntu 24.04. The glibc executable is separate. It was built by GitHub Actions run 46162916169 on ubuntu-latest with rustc 1.95.0. Uncompressed size 4960744 bytes, SHA-256 `9ddbd8a738d7fffe7ec19d7c7406d2924540492dabd831a2a417a1978b3426ca`. On Ubuntu 24.04 it links `libc.so.6` and `libgcc_s.so.1`. The uploaded Actions zip is 2039791 bytes and is not the executable size. Windows, glibc, and musl produced the same DualArx evidence hashes.
 
+Later Actions uploads of the same artifact name are rebuilds, and they are not the v0.1.0 glibc file. Run 46174520323 on `f28babe` produced 4960744 bytes, SHA-256 `0a3c99faacbfda2aafc5d52b6e9043c137d6a67cad84246bde32b99ff07015d5`. Run 46178037793 on `6575d31` produced 4960824 bytes, SHA-256 `e7e590ce97636ccda334ea3c70f5c720a6a20e82fee0438bb398961c69ccc1bf`, and its artifact zip is 2039928 bytes. The v0.1.0 archive stays the file from run 46162916169.
+
 ## Local package
 
 `examples/shadow-hold/package-shadow-release.ps1` copies the Windows release binary, the musl binary when it is already in `artifacts/external`, `LICENSE`, `INSTALL.txt`, and `SHA256SUMS.txt` into `dist/realityos-shadow-0.1.0`. `RELEASE_STATUS.txt` in that directory says `public_release: false`. The script does not upload the directory.
