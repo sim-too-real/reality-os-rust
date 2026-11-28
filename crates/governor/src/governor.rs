@@ -450,9 +450,10 @@ impl<P: Plant, R: Rail> RuntimeGovernor<P, R> {
                     .with_violations(vec!["hardware_session_requires_online_restart".into()]),
             );
         }
-        // Production `op=recover` is an ESTOP-ack analog from untrusted autonomy
-        // IPC, not an authenticated operator channel. Integrity abort is not
-        // recoverable on this ONLINE instance: refuse before any plant I/O.
+        // The metal IPC server admits this call only when the socket peer uid
+        // equals the server euid. This function does not read that credential.
+        // Integrity abort is not recoverable on this ONLINE instance: refuse
+        // before any plant I/O.
         if self.latch.is_integrity_abort() {
             return self.emit(
                 RuntimeTrace::new(false, "recovery_refused", now_s)

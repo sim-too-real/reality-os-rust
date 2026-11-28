@@ -216,9 +216,10 @@ impl MetalAuthority {
             return self.refuse_bus_lost();
         }
         self.pet_heartbeat();
-        // Autonomy IPC `op=recover` is an ESTOP-ack analog, not authenticated
-        // operator recovery and not an integrity unlatch. Integrity abort is
-        // refused inside the governor before `Plant::clear_estop`.
+        // `serve_forever` admits this call only after SO_PEERCRED uid matches
+        // the server euid. In-process tests call `handle` directly and do not
+        // cross that boundary. Integrity abort is refused inside the governor
+        // before `Plant::clear_estop`.
         let t = self
             .session
             .governor
@@ -576,6 +577,17 @@ pub fn serve_forever(root: &Path, first_online: bool) -> anyhow::Result<()> {
                 continue;
             }
         };
+        if req.op == "recover" {
+            if let Some(violation) = crate::ipc::recover_peer_violation(&stream) {
+                let _ = auth.pet_watchdog();
+                next_watchdog = std::time::Instant::now() + Duration::from_millis(40);
+                crate::ipc::write_response(
+                    &mut stream,
+                    &auth.refuse("authorize", "refuse", vec![violation]),
+                );
+                continue;
+            }
+        }
         if req.op == "shutdown" {
             crate::ipc::write_response(
                 &mut stream,

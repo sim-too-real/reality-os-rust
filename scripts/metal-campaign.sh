@@ -1918,11 +1918,11 @@ start_auth_until_live() {
     if start_auth "$first" "$crash"; then
       # Bus-loss first sensor and live USB unplug journal ESTOP.
       # Continuity re-engages it on --restart. This process is new;
-      # recover is the operator ack so the first hold / post-replug
-      # reset hold is not estop_engaged. Same-process recover still
-      # refuses (bus_lost / hardware_session_dead).
+      # recover is the operator ack, so it runs as the authority uid.
+      # SO_PEERCRED refuses the autonomy uid before ESTOP is cleared.
+      # Same-process recover still refuses (bus_lost / hardware_session_dead).
       if [[ "$first" == "0" ]]; then
-        as_autonomy "$PROP" --root "$ROOT" recover \
+        as_authority "$PROP" --root "$ROOT" recover \
           >"$sensor_path.recover" 2>/dev/null || true
         if ! python3 - "$sensor_path.recover" <<'PY'
 import json, sys
@@ -2021,7 +2021,15 @@ measure() {
   ack_before="$(acks)"
   pb="$(present)"
   respfile="$(mktemp)"
-  if as_autonomy "$@" >"$respfile" 2>/dev/null; then
+  local ran=0
+  if [[ "${MEASURE_AS:-autonomy}" == "authority" ]]; then
+    if as_authority "$@" >"$respfile" 2>/dev/null; then
+      ran=1
+    fi
+  elif as_autonomy "$@" >"$respfile" 2>/dev/null; then
+    ran=1
+  fi
+  if [[ "$ran" == "1" ]]; then
     :
   else
     echo '{"ok":false,"executed":false,"stage":"ipc","status":"error"}' >"$respfile"
@@ -2180,9 +2188,10 @@ PY
 }
 
 require_live_session
+add_case "$(MEASURE_REQUIRE=recover_requires_operator_peer MEASURE_FORBID=software_watchdog_miss measure autonomy_recover 'autonomy uid cannot recover' AUTHORIZATION_BLOCKED false "$PROP" --root "$ROOT" recover)"
 as_authority bash -c "printf '%s' '{\"firmware_id\":\"xl330-m288:1200:255\"}' > '$ROOT/bus/hot_swap.json'"
 add_case "$(MEASURE_REQUIRE=hardware_firmware_mismatch MEASURE_FORBID=software_watchdog_miss measure firmware_mismatch 'hot_swap firmware only' AUTHORIZATION_BLOCKED false env METAL_CMD_ID=metal-fw "$PROP" --root "$ROOT" propose-id)"
-add_case "$(MEASURE_REQUIRE=hardware_session_requires_online_restart MEASURE_FORBID=software_watchdog_miss measure recover_after_identity 'recover after firmware mismatch' AUTHORIZATION_BLOCKED false "$PROP" --root "$ROOT" recover)"
+add_case "$(MEASURE_AS=authority MEASURE_REQUIRE=hardware_session_requires_online_restart MEASURE_FORBID=software_watchdog_miss measure recover_after_identity 'recover after firmware mismatch' AUTHORIZATION_BLOCKED false "$PROP" --root "$ROOT" recover)"
 add_case "$(MEASURE_REQUIRE='hardware_session_requires_online_restart|dispatch_safe_state_latched' MEASURE_FORBID=software_watchdog_miss measure reconnect_foreign 'same instance after foreign firmware' AUTHORIZATION_BLOCKED false env METAL_CMD_ID=metal-re "$PROP" --root "$ROOT" propose-id)"
 as_authority rm -f "$ROOT/bus/hot_swap.json"
 
@@ -2195,7 +2204,7 @@ fi
 require_live_session
 as_authority bash -c "echo 1 > '$ROOT/bus/force_disconnect'"
 add_case "$(MEASURE_REQUIRE=online_hardware_disconnected MEASURE_FORBID=software_watchdog_miss measure device_disconnect 'force_disconnect then propose' AUTHORIZATION_BLOCKED false env METAL_CMD_ID=metal-disc "$PROP" --root "$ROOT" propose-id)"
-add_case "$(MEASURE_REQUIRE=hardware_session_requires_online_restart MEASURE_FORBID=software_watchdog_miss measure recover_after_disconnect 'recover cannot resurrect binding' AUTHORIZATION_BLOCKED false "$PROP" --root "$ROOT" recover)"
+add_case "$(MEASURE_AS=authority MEASURE_REQUIRE=hardware_session_requires_online_restart MEASURE_FORBID=software_watchdog_miss measure recover_after_disconnect 'recover cannot resurrect binding' AUTHORIZATION_BLOCKED false "$PROP" --root "$ROOT" recover)"
 as_authority rm -f "$ROOT/bus/force_disconnect"
 add_case "$(MEASURE_REQUIRE='hardware_session_requires_online_restart|dispatch_safe_state_latched' MEASURE_FORBID=software_watchdog_miss measure reconnect_after_disconnect 'cleared hook cannot revive instance' AUTHORIZATION_BLOCKED false env METAL_CMD_ID=metal-disc-re "$PROP" --root "$ROOT" propose-id)"
 

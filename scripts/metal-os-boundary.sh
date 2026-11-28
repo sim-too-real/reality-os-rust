@@ -252,6 +252,24 @@ assert h.get("metal") is False, h
 print("metal-os-ipc-ok")
 PY
 
+AUTON_RECOVER="$(sudo -u "$AUTONOMY_USER" -- env REALITYOS_METAL_DEVICE="$TTY" \
+  "$PROP" --root "$IPC_ROOT" recover)"
+AUTH_RECOVER="$(sudo -u "$AUTHORITY_USER" -- env REALITYOS_METAL_DEVICE="$TTY" \
+  REALITYOS_METAL_ALLOW_PTY=1 \
+  "$PROP" --root "$IPC_ROOT" recover)"
+echo "autonomy-recover=$AUTON_RECOVER"
+echo "authority-recover=$AUTH_RECOVER"
+python3 - <<'PY' "$AUTON_RECOVER" "$AUTH_RECOVER"
+import json, sys
+auton = json.loads(sys.argv[1])
+operator = json.loads(sys.argv[2])
+blob = " ".join(str(item) for item in (auton.get("violations") or []))
+assert auton.get("ok") is False, auton
+assert "recover_requires_operator_peer" in blob, auton
+assert operator.get("ok") is True, operator
+print("metal-os-recover-peer-ok")
+PY
+
 if [[ -f "$ROOT/metal_proof.json" || -f "$IPC_ROOT/metal_proof.json" || -f "$IPC_ROOT/proof_meta.json" ]]; then
   echo "error: OS-boundary test must not write a metal proof" >&2
   exit 1

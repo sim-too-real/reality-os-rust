@@ -78,7 +78,7 @@ realityos-verify = { path = "crates/verify" }
 realityos-semantics = { path = "crates/semantics" }
 realityos-reasoner-bridge = { path = "crates/reasoner-bridge" }
 serialport = { version = "4.7", default-features = false }
-nix = { version = "0.26", default-features = false, features = ["term"] }
+nix = { version = "0.26", default-features = false, features = ["term", "socket", "user"] }
 
 serde = { version = "1", features = ["derive"] }
 fs2 = "0.4"

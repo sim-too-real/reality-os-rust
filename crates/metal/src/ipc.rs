@@ -147,6 +147,31 @@ pub fn wait_for_ipc(root: impl AsRef<Path>, timeout_ms: u64) -> bool {
     false
 }
 
+/// Kernel peer credential. A uid written in the request is not this value.
+pub fn peer_uid(stream: &UnixStream) -> Result<u32, String> {
+    use std::os::unix::io::AsRawFd;
+    let cred = nix::sys::socket::getsockopt(
+        stream.as_raw_fd(),
+        nix::sys::socket::sockopt::PeerCredentials,
+    )
+    .map_err(|err| err.to_string())?;
+    Ok(cred.uid())
+}
+
+pub fn effective_uid() -> u32 {
+    nix::unistd::geteuid().as_raw()
+}
+
+/// `None` means this peer may call `op=recover`. Any other string is a refusal
+/// and the caller must not clear ESTOP.
+pub fn recover_peer_violation(stream: &UnixStream) -> Option<String> {
+    match peer_uid(stream) {
+        Ok(uid) if uid == effective_uid() => None,
+        Ok(uid) => Some(format!("recover_requires_operator_peer:{uid}")),
+        Err(err) => Some(format!("recover_peer_credential_unreadable:{err}")),
+    }
+}
+
 pub fn write_response(stream: &mut UnixStream, resp: &MetalResponse) {
     let _ = writeln!(
         stream,
@@ -164,6 +189,29 @@ mod tests {
     #[test]
     fn client_io_timeout_is_bounded() {
         assert_eq!(super::CLIENT_IO_TIMEOUT, Duration::from_secs(20));
+    }
+
+    #[test]
+    fn connected_peer_uid_is_this_process() {
+        let dir = std::env::temp_dir().join(format!(
+            "realityos-peer-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("clock")
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let listener = bind_socket(&dir).unwrap();
+        let dir_for_client = dir.clone();
+        let client = std::thread::spawn(move || {
+            UnixStream::connect(ipc_path(&dir_for_client)).expect("connect")
+        });
+        let (server, _) = listener.accept().unwrap();
+        assert_eq!(peer_uid(&server).unwrap(), effective_uid());
+        assert!(recover_peer_violation(&server).is_none());
+        client.join().unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
