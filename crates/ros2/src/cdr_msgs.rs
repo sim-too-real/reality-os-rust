@@ -77,6 +77,25 @@ pub fn stamp_to_ns(sec: i32, nanosec: u32) -> Option<i64> {
         .checked_add(i64::from(nanosec))
 }
 
+/// Read the leading ROS 2 header and ignore any following payload bytes.
+pub fn decode_leading_header(bytes: &[u8]) -> Result<Header, CdrError> {
+    let mut reader = CdrReader::new(bytes)?;
+    read_header(&mut reader)
+}
+
+pub fn encode_leading_header(sec: i32, nanosec: u32, frame_id: &str) -> Result<Vec<u8>, CdrError> {
+    let mut writer = CdrWriter::new();
+    write_header(
+        &mut writer,
+        &Header {
+            sec,
+            nanosec,
+            frame_id: frame_id.to_string(),
+        },
+    )?;
+    Ok(writer.finish())
+}
+
 fn check_nanosec(nanosec: u32) -> Result<(), CdrError> {
     if nanosec >= 1_000_000_000 {
         Err(CdrError("nanosec is outside 0..1e9"))

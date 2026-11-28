@@ -21,8 +21,9 @@ use mcap::{Compression, Summary, WriteOptions, Writer};
 
 use crate::cdr::{decode_wrench_stamped, CdrError};
 use crate::cdr_msgs::{
-    decode_joint_state, decode_joint_trajectory, decode_pose_array, decode_ros_string,
-    decode_tf_message, decode_transform_stamped, decode_twist, decode_twist_stamped, stamp_to_ns,
+    decode_joint_state, decode_joint_trajectory, decode_leading_header, decode_pose_array,
+    decode_ros_string, decode_tf_message, decode_transform_stamped, decode_twist,
+    decode_twist_stamped, stamp_to_ns,
 };
 
 pub const MAX_RECORD_BYTES: usize = 64 * 1024 * 1024;
@@ -93,6 +94,22 @@ pub struct Inspection {
     pub max_compressed_chunk_bytes: u64,
     pub channels: Vec<ChannelInspection>,
     pub notes: Vec<String>,
+    /// Header stamp minus recorder log time. The header is not a verified capture clock.
+    #[serde(default)]
+    pub header_clocks: Vec<HeaderClockSummary>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HeaderClockSummary {
+    pub topic: String,
+    pub schema_name: String,
+    pub header_reads: u64,
+    pub header_unreadable: u64,
+    pub frame_id: String,
+    pub min_header_minus_log_ns: Option<i64>,
+    pub median_header_minus_log_ns: Option<i64>,
+    pub max_header_minus_log_ns: Option<i64>,
+    pub note: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -497,6 +514,18 @@ fn decodable(support: &ChannelSupport) -> bool {
     support.status == "decodable" || support.status == "decodable_schema_text_absent"
 }
 
+fn header_clock_schema(name: &str) -> bool {
+    matches!(
+        name,
+        "sensor_msgs/msg/CompressedImage"
+            | "sensor_msgs/CompressedImage"
+            | "sensor_msgs/msg/Imu"
+            | "sensor_msgs/Imu"
+            | "sensor_msgs/msg/MagneticField"
+            | "sensor_msgs/MagneticField"
+    )
+}
+
 pub fn read_path(path: &Path, topics: &BTreeSet<String>) -> Result<RecordingRead, NativeError> {
     let mut file = File::open(path)?;
     let len = file.metadata()?.len();
@@ -533,10 +562,18 @@ pub fn read_reader<R: Read + Seek>(
     );
     let selected: Vec<CatalogChannel> = channels
         .iter()
-        .filter(|channel| topics.contains(&channel.topic) && decodable(&channel.support))
+        .filter(|channel| {
+            let header = header_clock_schema(&channel.schema_name);
+            if topics.is_empty() {
+                header
+            } else {
+                topics.contains(&channel.topic) && (decodable(&channel.support) || header)
+            }
+        })
         .cloned()
         .collect();
     let selected_ids: BTreeSet<u16> = selected.iter().map(|channel| channel.id).collect();
+    let mut header_clocks: BTreeMap<u16, HeaderClockAcc> = BTreeMap::new();
     let mut decoded = DecodedRecording::default();
     let mut read_stats = ReadStats {
         bytes_read: 0,
@@ -560,6 +597,7 @@ pub fn read_reader<R: Read + Seek>(
                 &selected_ids,
                 &mut decoded,
                 &mut read_stats,
+                &mut header_clocks,
             )?;
         } else if selected.is_empty() {
             read_stats.chunks_skipped = summary.chunk_indexes.len() as u64;
@@ -598,7 +636,14 @@ pub fn read_reader<R: Read + Seek>(
                     )));
                 }
             }
-            indexed_scan(reader, summary, &selected, &mut decoded, &mut read_stats)?;
+            indexed_scan(
+                reader,
+                summary,
+                &selected,
+                &mut decoded,
+                &mut read_stats,
+                &mut header_clocks,
+            )?;
         }
     } else {
         linear_scan(
@@ -607,7 +652,15 @@ pub fn read_reader<R: Read + Seek>(
             &selected_ids,
             &mut decoded,
             &mut read_stats,
+            &mut header_clocks,
         )?;
+    }
+    inspection.header_clocks = finish_header_clocks(&header_clocks);
+    if !inspection.header_clocks.is_empty() {
+        inspection.notes.push(
+            "header stamps were read without decoding image or field payloads; a header stamp is not a verified camera capture timestamp"
+                .into(),
+        );
     }
     Ok(RecordingRead {
         inspection,
@@ -735,6 +788,7 @@ fn inspection_from(
             })
             .collect(),
         notes,
+        header_clocks: Vec::new(),
     }
 }
 
@@ -803,6 +857,7 @@ fn indexed_scan<R: Read + Seek>(
     selected: &[CatalogChannel],
     decoded: &mut DecodedRecording,
     stats: &mut ReadStats,
+    clocks: &mut BTreeMap<u16, HeaderClockAcc>,
 ) -> Result<(), NativeError> {
     let topics: BTreeSet<String> = selected
         .iter()
@@ -851,7 +906,7 @@ fn indexed_scan<R: Read + Seek>(
                     stats.messages_dropped_unselected += 1;
                     continue;
                 };
-                accept_payload(channel, &header, &data, decoded, stats);
+                accept_payload(channel, &header, &data, decoded, stats, clocks);
             }
         }
     }
@@ -880,6 +935,7 @@ fn linear_scan<R: Read + Seek>(
     selected_ids: &BTreeSet<u16>,
     decoded: &mut DecodedRecording,
     stats: &mut ReadStats,
+    clocks: &mut BTreeMap<u16, HeaderClockAcc>,
 ) -> Result<(), NativeError> {
     reader.seek(SeekFrom::Start(0))?;
     let mut linear = LinearReader::new_with_options(
@@ -969,17 +1025,18 @@ fn linear_scan<R: Read + Seek>(
                             stats.messages_dropped_unselected += 1;
                             continue;
                         };
-                        if !selected_ids.contains(&header.channel_id)
-                            || !decodable(&channel.support)
+                        if selected_ids.contains(&header.channel_id)
+                            && (decodable(&channel.support)
+                                || header_clock_schema(&channel.schema_name))
                         {
-                            if channel.support.status == "bulk_skipped" {
-                                stats.bulk_messages_not_retained += 1;
-                            } else {
-                                stats.messages_dropped_unselected += 1;
-                            }
+                            accept_payload(channel, &header, data.as_ref(), decoded, stats, clocks);
                             continue;
                         }
-                        accept_payload(channel, &header, data.as_ref(), decoded, stats);
+                        if channel.support.status == "bulk_skipped" {
+                            stats.bulk_messages_not_retained += 1;
+                        } else {
+                            stats.messages_dropped_unselected += 1;
+                        }
                     }
                     _ => {}
                 }
@@ -994,13 +1051,93 @@ fn linear_scan<R: Read + Seek>(
     Ok(())
 }
 
+struct HeaderClockAcc {
+    topic: String,
+    schema_name: String,
+    frame_id: String,
+    mixed_frame: bool,
+    offsets: Vec<i64>,
+    unreadable: u64,
+}
+
+fn observe_header_clock(
+    clocks: &mut BTreeMap<u16, HeaderClockAcc>,
+    channel: &CatalogChannel,
+    header: &MessageHeader,
+    data: &[u8],
+) {
+    let entry = clocks.entry(header.channel_id).or_insert_with(|| HeaderClockAcc {
+        topic: channel.topic.clone(),
+        schema_name: channel.schema_name.clone(),
+        frame_id: String::new(),
+        mixed_frame: false,
+        offsets: Vec::new(),
+        unreadable: 0,
+    });
+    let Ok(parsed) = decode_leading_header(data) else {
+        entry.unreadable += 1;
+        return;
+    };
+    if entry.frame_id.is_empty() {
+        entry.frame_id.clone_from(&parsed.frame_id);
+    } else if entry.frame_id != parsed.frame_id {
+        entry.mixed_frame = true;
+    }
+    let Some(stamp) = stamp_to_ns(parsed.sec, parsed.nanosec) else {
+        entry.unreadable += 1;
+        return;
+    };
+    let Ok(log_time) = i64::try_from(header.log_time) else {
+        entry.unreadable += 1;
+        return;
+    };
+    let Some(offset) = stamp.checked_sub(log_time) else {
+        entry.unreadable += 1;
+        return;
+    };
+    entry.offsets.push(offset);
+}
+
+fn finish_header_clocks(clocks: &BTreeMap<u16, HeaderClockAcc>) -> Vec<HeaderClockSummary> {
+    let mut summaries: Vec<HeaderClockSummary> = clocks
+        .values()
+        .map(|entry| {
+            let mut offsets = entry.offsets.clone();
+            offsets.sort_unstable();
+            HeaderClockSummary {
+                topic: entry.topic.clone(),
+                schema_name: entry.schema_name.clone(),
+                header_reads: entry.offsets.len() as u64,
+                header_unreadable: entry.unreadable,
+                frame_id: if entry.mixed_frame {
+                    "mixed".into()
+                } else {
+                    entry.frame_id.clone()
+                },
+                min_header_minus_log_ns: offsets.first().copied(),
+                median_header_minus_log_ns: offsets.get(offsets.len().saturating_sub(1) / 2).copied(),
+                max_header_minus_log_ns: offsets.last().copied(),
+                note: "header stamp minus log time; the ROS header is not identified as a camera capture timestamp, and the image or field payload was not decoded".into(),
+            }
+        })
+        .collect();
+    summaries.sort_by(|left, right| left.topic.cmp(&right.topic));
+    summaries
+}
+
 fn accept_payload(
     channel: &CatalogChannel,
     header: &MessageHeader,
     data: &[u8],
     decoded: &mut DecodedRecording,
     stats: &mut ReadStats,
+    clocks: &mut BTreeMap<u16, HeaderClockAcc>,
 ) {
+    if header_clock_schema(&channel.schema_name) && !decodable(&channel.support) {
+        observe_header_clock(clocks, channel, header, data);
+        stats.bulk_messages_not_retained += 1;
+        return;
+    }
     let kind = match channel.support.kind.as_deref() {
         Some("sensor_msgs/JointState") => MsgKind::JointState,
         Some("geometry_msgs/WrenchStamped") => MsgKind::WrenchStamped,
@@ -1663,5 +1800,36 @@ string frame_id
         let read = read_bytes(&bytes, &topics).expect("read");
         assert!(read.decoded.joints.is_empty());
         assert_eq!(read.inspection.channels[0].support.status, "unsupported");
+    }
+
+    #[test]
+    fn compressed_image_header_is_compared_with_log_time_without_decoding_the_image() {
+        let mut payload =
+            crate::cdr_msgs::encode_leading_header(3, 4, "cam").expect("header");
+        payload.extend_from_slice(&[9u8; 32]);
+        let camera = OutgoingMessage {
+            topic: "/cam/image/compressed".into(),
+            schema_name: "sensor_msgs/msg/CompressedImage".into(),
+            schema_encoding: "ros2msg".into(),
+            schema_text: COMPRESSED_IMAGE_SCHEMA.into(),
+            log_time_ns: 2_000_000_000,
+            publish_time_ns: Some(2_000_000_000),
+            sequence: 1,
+            payload,
+        };
+        let bytes = write_bag(&[camera], BagCompression::None, true, Some(1024)).expect("write");
+        let read = read_bytes(&bytes, &BTreeSet::new()).expect("read");
+        assert_eq!(read.stats.messages_decoded, 0);
+        assert_eq!(read.stats.bulk_messages_not_retained, 1);
+        assert_eq!(read.inspection.header_clocks.len(), 1);
+        let clock = &read.inspection.header_clocks[0];
+        assert_eq!(clock.topic, "/cam/image/compressed");
+        assert_eq!(clock.frame_id, "cam");
+        assert_eq!(clock.header_reads, 1);
+        assert_eq!(clock.header_unreadable, 0);
+        assert_eq!(clock.median_header_minus_log_ns, Some(1_000_000_004));
+        assert!(clock
+            .note
+            .contains("not identified as a camera capture timestamp"));
     }
 }

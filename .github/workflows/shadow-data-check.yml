@@ -16,3 +16,17 @@ jobs:
       # status would treat a requested but incomplete check as success.
       - name: strict incomplete check is not success
         run: cargo test -p realityos-verify --lib dataset_use_is_relative_and_does_not_invent_a_score
+  glibc-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - name: build realityos-shadow
+        run: cargo build --release -p realityos-verify --bin realityos-shadow
+      - name: version and synthetic inspect
+        run: |
+          ./target/release/realityos-shadow version
+          ./target/release/realityos-shadow inspect examples/shadow-hold/sim-21006/trace.mcap --out "$RUNNER_TEMP/shadow-inspect"
+          test -s "$RUNNER_TEMP/shadow-inspect/INSPECTION.json"
+          sha256sum target/release/realityos-shadow
+          cp LICENSE "$RUNNER_TEMP/shadow-inspect/LICENSE"

@@ -1086,6 +1086,7 @@ mod exit_tests {
                 max_compressed_chunk_bytes: 0,
                 channels: Vec::new(),
                 notes: Vec::new(),
+                header_clocks: Vec::new(),
             },
             fingerprints: serde_json::Map::new(),
             checks: Vec::new(),

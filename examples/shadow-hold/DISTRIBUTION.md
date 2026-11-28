@@ -31,6 +31,10 @@ The default WSL distro, `docker-desktop-data`, cannot mount `C:\`. The `docker-d
 
 On that distro, `realityos-shadow version` printed `realityos-shadow 0.1.0`. `inspect` of `examples/shadow-hold/sim-21006/trace.mcap` exited 0. This is one musl build, not a glibc Ubuntu package and not a measured fleet binary. The Docker daemon on Windows is still not running.
 
+## Local package
+
+`examples/shadow-hold/package-shadow-release.ps1` copies the Windows release binary, the musl binary when it is already in `artifacts/external`, `LICENSE`, `INSTALL.txt`, and `SHA256SUMS.txt` into `dist/realityos-shadow-0.1.0`. `RELEASE_STATUS.txt` in that directory says `public_release: false`. The script does not upload the directory.
+
 ## Install
 
 Windows, from a clone of this repository, Rust 1.80 or newer:
