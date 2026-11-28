@@ -112,9 +112,9 @@ The six header-clock rows on each file matched across Windows, glibc, and musl. 
 
 The check reports a largest absolute wrench component of 21.11959457397461 and 4.864021301269531, both `unspecified`. Suitability for `review_simulated_insertion_wrench` is `suitable_with_limitations`. No documented physical failure was supplied with the episode, and none was declared. Evidence SHA-256 `e22370f8e9eb65f19a6d864fd500b1d668da4f56c5f1ef558bbe90c56ddcdb16`. The current binary checked that adapted file in 16 ms.
 
-## Unpublished drafts
+## Drafts, not posted
 
-These four notes have not been posted. A public download URL does not exist, so none of them is ready to post. The two DualArx files together are 301,689,778 bytes.
+These notes have not been posted. The public download is https://github.com/sim-too-real/reality-os-rust/releases/tag/v0.1.0. Copy for Show HN, ROS Discourse, LinkedIn, X, and r/robotics is in `examples/shadow-hold/external/LAUNCH_POSTS.md`. The two DualArx files together are 301,689,778 bytes. The 445 ms median and the working-set samples near 30 MB are from an earlier Windows executable, not from the v0.1.0 release binaries.
 
 ### ROS Discourse
 

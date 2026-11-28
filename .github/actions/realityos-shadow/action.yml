@@ -1,0 +1,50 @@
+name: realityos-shadow
+description: Download the pinned realityos-shadow release and run it on an MCAP recording. Exit 5 fails the job.
+inputs:
+  command:
+    description: version, inspect, check, or compare
+    required: false
+    default: check
+  recording:
+    description: MCAP path. For compare, this is the baseline.
+    required: false
+    default: ""
+  candidate:
+    description: Second MCAP path for compare.
+    required: false
+    default: ""
+  config:
+    description: realityos.regression_config/v1 file for check or compare.
+    required: false
+    default: ""
+  out:
+    description: Directory for INSPECTION.json or REGRESSION_REPORT.json.
+    required: false
+    default: realityos-shadow-out
+  strict:
+    description: Pass --strict for check or compare. Exit 5 is an unfinished check and fails the step.
+    required: false
+    default: "false"
+  version:
+    description: Release tag. v0.1.0 is the pinned binary release.
+    required: false
+    default: v0.1.0
+  repository:
+    description: Repository that publishes the release assets.
+    required: false
+    default: sim-too-real/reality-os-rust
+runs:
+  using: composite
+  steps:
+    - name: realityos-shadow
+      shell: bash
+      env:
+        INPUT_COMMAND: ${{ inputs.command }}
+        INPUT_RECORDING: ${{ inputs.recording }}
+        INPUT_CANDIDATE: ${{ inputs.candidate }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_OUT: ${{ inputs.out }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

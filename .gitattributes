@@ -1,0 +1,3 @@
+.github/**/*.yml text eol=lf
+.github/**/*.yaml text eol=lf
+.github/**/*.sh text eol=lf

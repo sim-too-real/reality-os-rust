@@ -1,0 +1,24 @@
+name: realityos-shadow-action
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/actions/realityos-shadow/**
+      - .github/workflows/realityos-shadow-action.yml
+
+jobs:
+  inspect-synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/realityos-shadow
+        with:
+          command: version
+      - uses: ./.github/actions/realityos-shadow
+        with:
+          command: inspect
+          recording: examples/shadow-hold/sim-21006/trace.mcap
+          out: shadow-out
+      - name: inspection file exists
+        run: test -s shadow-out/INSPECTION.json

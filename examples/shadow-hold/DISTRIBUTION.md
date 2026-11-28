@@ -16,7 +16,13 @@ Built from commit `aec49bb17b58175fa5482ebe3aa3a54c833673ce` after that checkout
 | Bytes | 3527168 |
 | SHA-256 | `259c140c9ee2090b0542beab8886ead705920907efce2150fcaa8f01a0620b0e` |
 
-A copy of that file was extracted from the local v0.1.0 Windows archive outside this repository. `version` printed `realityos-shadow 0.1.0` and exited 0. `inspect` of `examples/shadow-hold/sim-21006/trace.mcap` exited 0. The same binary's DualArx evidence hashes are in `examples/shadow-hold/external/AUDITING_A_152MB_RECORDING.md`. No GitHub Release has been published. `public_release` remains false.
+A copy of that file was extracted from the local v0.1.0 Windows archive outside this repository. `version` printed `realityos-shadow 0.1.0` and exited 0. `inspect` of `examples/shadow-hold/sim-21006/trace.mcap` exited 0. The same binary's DualArx evidence hashes are in `examples/shadow-hold/external/AUDITING_A_152MB_RECORDING.md`.
+
+## Published release
+
+GitHub Release `v0.1.0` is public: https://github.com/sim-too-real/reality-os-rust/releases/tag/v0.1.0
+
+The tag points at `aec49bb17b58175fa5482ebe3aa3a54c833673ce`. The assets are the Windows, Linux glibc, and Linux musl binaries in the tables above, plus `SHA256SUMS.txt`, `LICENSE`, and `INSTALL.txt`. Uploaded sizes were 3527168, 4960744, and 4531104 bytes. `public_release` is true for that binary release. It is not a customer evaluation, a sent message, or a payment. The release notes in the tag body are the same text as `examples/shadow-hold/external/RELEASE_v0.1.0.md`.
 
 The executable includes the Rust standard library and the crates it was linked with. It is not a claim of zero dependencies, and it is not a 5 MB binary.
 

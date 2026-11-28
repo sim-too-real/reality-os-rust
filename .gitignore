@@ -13,6 +13,14 @@ scratchpad/
 artifacts/external/cache/
 artifacts/external/pyref/
 artifacts/external/**/*.mcap
+artifacts/external/bench/
+artifacts/external/bench-*/
+artifacts/external/bench-sampled-stderr.txt
+artifacts/external/bench-sampled-stdout.txt
+artifacts/external/reports/
+artifacts/external/sensexperience/
+artifacts/external/sources/
+artifacts/external/realityos-shadow-*
 *.log
 graphify-out/
 verify-out/
