@@ -8,6 +8,8 @@ Case study: https://github.com/sim-too-real/reality-os-rust/blob/main/examples/s
 
 The 445 ms median and the ~30 MB working-set samples come from an earlier Windows executable (3497984 bytes, SHA-256 `ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318`). They are not measurements of the v0.1.0 binaries. The v0.1.0 wall times are in the release notes.
 
+Part 2, also unposted: `examples/shadow-hold/external/PART2_CAMERA_JOINT_HEADERS.md`. On the published Windows binary, the four camera-header medians sit 2.06 ms to 2.79 ms from the `joint_states` median on the first episode and 2.90 ms to 3.48 ms on the second. The 724 ms and 2.000 s offsets are shared by the cameras and `joint_states`. `joint_cmd` does not carry them. That is not a capture-time sync result.
+
 ## Show HN
 
 Title: What We Found Auditing 301 MB of Robot Teleoperation Data in Rust

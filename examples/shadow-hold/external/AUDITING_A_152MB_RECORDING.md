@@ -114,7 +114,7 @@ The check reports a largest absolute wrench component of 21.11959457397461 and 4
 
 ## Drafts, not posted
 
-These notes have not been posted. The public download is https://github.com/sim-too-real/reality-os-rust/releases/tag/v0.1.0. Copy for Show HN, ROS Discourse, LinkedIn, X, and r/robotics is in `examples/shadow-hold/external/LAUNCH_POSTS.md`. The two DualArx files together are 301,689,778 bytes. The 445 ms median and the working-set samples near 30 MB are from an earlier Windows executable, not from the v0.1.0 release binaries.
+These notes have not been posted. The public download is https://github.com/sim-too-real/reality-os-rust/releases/tag/v0.1.0. Copy for Show HN, ROS Discourse, LinkedIn, X, and r/robotics is in `examples/shadow-hold/external/LAUNCH_POSTS.md`. The camera-header and joint-header medians from the v0.1.0 Windows binary are in `examples/shadow-hold/external/PART2_CAMERA_JOINT_HEADERS.md`. The two DualArx files together are 301,689,778 bytes. The 445 ms median and the working-set samples near 30 MB are from an earlier Windows executable, not from the v0.1.0 release binaries.
 
 ### ROS Discourse
 
