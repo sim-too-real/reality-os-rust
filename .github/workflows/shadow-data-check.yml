@@ -1,6 +1,7 @@
 name: shadow-data-check
 
 on:
+  push:
   pull_request:
   workflow_dispatch:
 
