@@ -22,7 +22,19 @@ A copy of that file was extracted from the local v0.1.0 Windows archive outside 
 
 GitHub Release `v0.1.0` is public: https://github.com/sim-too-real/reality-os-rust/releases/tag/v0.1.0
 
-The tag points at `aec49bb17b58175fa5482ebe3aa3a54c833673ce`. The assets are the Windows, Linux glibc, and Linux musl binaries in the tables above, plus `SHA256SUMS.txt`, `LICENSE`, and `INSTALL.txt`. Uploaded sizes were 3527168, 4960744, and 4531104 bytes. `public_release` is true for that binary release. It is not a customer evaluation, a sent message, or a payment. The release notes in the tag body are the same text as `examples/shadow-hold/external/RELEASE_v0.1.0.md`.
+The tag points at `aec49bb17b58175fa5482ebe3aa3a54c833673ce`. The loose assets are the Windows, Linux glibc, and Linux musl binaries in the tables above, plus `SHA256SUMS.txt`, `LICENSE`, and `INSTALL.txt`. Uploaded sizes were 3527168, 4960744, and 4531104 bytes. A download of those three executables matched those sizes and hashes. The downloaded Windows executable printed `realityos-shadow 0.1.0` and exited 0. `public_release` is true for that binary release. It is not a customer evaluation, a sent message, or a payment. The release notes in the tag body are the same text as `examples/shadow-hold/external/RELEASE_v0.1.0.md`.
+
+The same release also has the three platform archives and `ARCHIVE_SHA256SUMS.txt`. A second download matched these hashes:
+
+| Archive | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `realityos-shadow-0.1.0-windows-x86_64.zip` | 1378503 | `59576bbbdbc9c3e44abe05581a0067e699f186f4622e373b3a5a0b68d67a566e` |
+| `realityos-shadow-0.1.0-linux-x86_64-glibc.tar.gz` | 2040228 | `8030c36b5a0474f65507815b792d3b17a1bc6d341ca89706e037caec181f26cd` |
+| `realityos-shadow-0.1.0-linux-x86_64-musl.tar.gz` | 1926951 | `eef9ef076f2d7091ab8de61a1344de912b0059e2a5170e609f2ffbabb32a041f` |
+
+Each archive contains the executable, MIT license, third-party notices, install notes, a quick start, an example config, and the synthetic demo. `RELEASE_STATUS.txt` inside the Windows zip still says `public_release: false`. That line was written when the zip was packed, before the tag existed. The GitHub Release is the public release. The zip was not rebuilt after the tag, so its checksum stays the one above.
+
+A clean extract of the downloaded Windows zip, outside this repository, took 138 ms. On that copy, `version` took 1735 ms and exited 0, `inspect` of `example/sim-21006.mcap` took 87 ms and exited 0, the observe check took 107 ms and exited 0, the effort check took 95 ms and exited 3, and compare took 117 ms and exited 3. The evidence hashes were `6c85bdde956e037c431421492405015c481db91d3ca76a6afc40ec869cd8648b`, `0d1e47d56880915677d090e0743f3f76b62b6058ccb3294c57d5df59eeef3eac`, and `9d0bce8168c55e46c6c6c794ea26c09ef443d4407c4eadb703041cb3f244417c`. `version` was the first process start for that copy. An earlier extract of the same zip, when the executable was already warm, recorded `version` at 281 ms and first useful output at 318 ms. Both runs are under five minutes. Neither includes download time.
 
 The executable includes the Rust standard library and the crates it was linked with. It is not a claim of zero dependencies, and it is not a 5 MB binary.
 
