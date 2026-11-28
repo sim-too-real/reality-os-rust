@@ -13,7 +13,7 @@ use realityos_ros2::native::{
     JOINT_STATE_SCHEMA,
 };
 use realityos_verify::regression::{
-    check_path, compare_exit_status, compare_paths, exit_status, load_config,
+    check_path, compare_exit_status, compare_paths, finalize_cli_report, load_config,
     render_compare_markdown, render_markdown as render_regression, sha256_file,
 };
 use realityos_verify::shadow_hold::{
@@ -66,7 +66,7 @@ usage:
   realityos-shadow pack-synthetic --kind vertical_hold|horizontal_pinch --out DIR
   realityos-shadow bench --mcap FILE --requirements FILE --iterations N
 
-Exit 0: no requirement violation or confirmed failure. Stored class checks_incomplete means a check is inconclusive, so that code is not a completed check.
+Exit 0: no requirement violation or confirmed failure. Stored class checks_incomplete means a check is inconclusive, so that code is not a completed check. With --strict, stored class strict_inconclusive matches exit 5 and is not a completed check.
 Exit 2: usage.
 Exit 3: a requirement violation or confirmed failure is present.
 Exit 4: the tool could not read or run.
@@ -95,8 +95,8 @@ fn cmd_check_config(args: &[String]) -> Result<u8, String> {
     let recording = positional(args, 0, "RECORDING")?;
     let config = load_config(Path::new(&flag(args, "--config")?)).map_err(|err| err.to_string())?;
     let strict = args.iter().any(|arg| arg == "--strict");
-    let report = check_path(Path::new(&recording), &config).map_err(|err| err.to_string())?;
-    let code = exit_status(&report.checks, strict);
+    let mut report = check_path(Path::new(&recording), &config).map_err(|err| err.to_string())?;
+    let code = finalize_cli_report(&mut report, strict);
     write_product(
         optional(args, "--out").as_deref(),
         "REGRESSION_REPORT.json",

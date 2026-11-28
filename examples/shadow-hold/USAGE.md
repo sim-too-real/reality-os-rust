@@ -50,6 +50,8 @@ Exit status:
 | 4 | the tool could not read the inputs or finish |
 | 5 | `--strict`, and a requested check is unavailable or inconclusive |
 
+With `--strict`, stored class `strict_inconclusive` matches exit 5 and is not a completed check.
+
 Exit code 0 with stored class `checks_incomplete` means no requirement violation was found and at least one check is inconclusive. A check that is unavailable because it was not configured does not select that class. That class is not a completed check.
 
 An anomaly does not select exit 3. Exit 3 is not a confirmed physical failure. `tool_confirmed_physical_measurement` is false.

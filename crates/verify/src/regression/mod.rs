@@ -586,6 +586,16 @@ pub fn exit_status(checks: &[CheckReport], strict: bool) -> u8 {
     0
 }
 
+/// Align the serialized check report with the exit policy requested by the CLI.
+/// `check_path` stores the ordinary classification; a strict invocation must not
+/// persist that classification when an unavailable or inconclusive check made
+/// the command exit with status 5.
+pub fn finalize_cli_report(report: &mut Report, strict: bool) -> u8 {
+    let code = exit_status(&report.checks, strict);
+    report.exit_class = exit_class(&report.checks, strict);
+    code
+}
+
 pub fn compare_exit_status(report: &CompareReport, strict: bool) -> u8 {
     if report.findings.iter().any(|finding| {
         finding.kind == "requirement_violation" || finding.kind == "independently_confirmed_failure"
@@ -771,6 +781,10 @@ pub fn render_markdown(report: &Report) -> String {
     if report.exit_class == "checks_incomplete" {
         text.push_str(
             "At least one check is inconclusive. This exit class is not a completed check and not a requirement violation.\n\n",
+        );
+    } else if report.exit_class == "strict_inconclusive" {
+        text.push_str(
+            "Strict mode withheld completion because at least one check is unavailable or inconclusive. This is not a completed check and not a requirement violation.\n\n",
         );
     }
     text.push_str("## Recording\n\n");
@@ -1051,6 +1065,18 @@ mod exit_tests {
             compare_exit_status(&compare(Vec::new(), vec!["numeric position comparison is inconclusive"]), false),
             0
         );
+    }
+
+    #[test]
+    fn strict_report_class_matches_the_withheld_exit_status() {
+        let mut report = compare(Vec::new(), Vec::new()).baseline;
+        report.checks = vec![check("unavailable", Vec::new())];
+        report.exit_class = exit_class(&report.checks, false);
+
+        assert_eq!(report.exit_class, "completed_no_requirement_violation");
+        assert_eq!(finalize_cli_report(&mut report, true), 5);
+        assert_eq!(report.exit_class, "strict_inconclusive");
+        assert!(render_markdown(&report).contains("Strict mode withheld completion"));
     }
 
     #[test]
