@@ -14,6 +14,6 @@ Prepared material is not a sent message, a reply, or a payment.
 | Contracts | 0 |
 | Payments | 0 |
 
-The ten messages in `examples/shadow-hold/OUTREACH.md` are drafted and unsent. No GitHub Release exists. `public_release` is false. Local DualArx and SenseXperience checks were run here. They are not customer evaluations.
+The ten messages in `examples/shadow-hold/OUTREACH.md` are drafted and unsent. They name the DualArx evidence hashes and contain no release URL, because no GitHub Release exists. `public_release` is false. Local DualArx and SenseXperience checks were run here. They are not customer evaluations.
 
 Offer, if someone asks after a public release exists: a free local run on their machine, with no file transfer. A bounded look at one recording and one question only after confidentiality, rights, retention, and deletion are agreed. No turnaround is promised. Paid ranges discussed for discovery are hypotheses, not evidence that anyone will pay. The runtime Governor is not offered as a certified industrial safety system.
