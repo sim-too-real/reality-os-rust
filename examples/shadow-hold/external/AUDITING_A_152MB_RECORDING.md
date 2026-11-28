@@ -71,9 +71,19 @@ Release `realityos-shadow` 0.1.0, Windows, one process per file, original config
 
 Median child wall 445 ms, maximum 469 ms, sum 891 ms. The parent elapsed 972 ms, which includes process start and one PowerShell memory sample per file. The working-set sample is not an allocator peak. The chunk size is not the memory retained for observations. Two files do not establish an episodes-per-minute rate.
 
-The binary that produced this table is `target/release/realityos-shadow.exe`, 3497984 bytes, SHA-256 `ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318`.
+The wall-time and working-set table above was produced by an earlier local Windows executable, 3497984 bytes, SHA-256 `ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318`. That table is not a measurement of the v0.1.0 release binaries.
 
-The same source built for `x86_64-unknown-linux-musl` is `artifacts/external/realityos-shadow-linux`, 4506336 bytes, SHA-256 `27c5804d8633dda603ab033be87a35c5f31cb15b82cc1dc3824c0bfcb6051549`. Copies of both episodes on that Linux filesystem were checked from `/tmp`. The 152 MB file exited 0 with 0 violations in 423 ms. Evidence SHA-256 `fc12533c8b9d0497699566bf0a47b716efcd2687e340fd1a88fa200fa24e5c37`, the same hash as the Windows check. The second episode exited 0 with 0 violations in 406 ms. Evidence SHA-256 `a9c5d9dfde29a60f68c924c86cf0b51bae6cf4143f9a9d74441d85b3be60c9b3`, also matching Windows. An earlier read of the same files through the WSL 9p mount of `C:\` took 3887 ms and 3911 ms. Those longer times include the mount. They are not the local-disk times.
+The v0.1.0 release binaries, built from commit `aec49bb17b58175fa5482ebe3aa3a54c833673ce`, reproduced the same evidence hashes:
+
+| Platform | Uncompressed bytes | SHA-256 | 152 MB file | Second episode |
+| --- | ---: | --- | --- | --- |
+| Windows x86-64 | 3527168 | `259c140c9ee2090b0542beab8886ead705920907efce2150fcaa8f01a0620b0e` | 590 ms, evidence `fc12533c8b9d0497699566bf0a47b716efcd2687e340fd1a88fa200fa24e5c37` | 518 ms, evidence `a9c5d9dfde29a60f68c924c86cf0b51bae6cf4143f9a9d74441d85b3be60c9b3` |
+| Linux x86-64 glibc | 4960744 | `9ddbd8a738d7fffe7ec19d7c7406d2924540492dabd831a2a417a1978b3426ca` | 477 ms, same evidence | 379 ms, same evidence |
+| Linux x86-64 musl | 4531104 | `d33a9ecce38c592be215030361ad6ab938039ca1d339b5745f153b215197a6f3` | 637 ms, same evidence | 570 ms, same evidence |
+
+The glibc binary is the GitHub Actions run 46162916169 artifact. Its zip was 2039791 bytes; that zip size is not the executable size. The musl times are from copies on the Linux filesystem. An earlier musl binary, 4506336 bytes, SHA-256 `27c5804d8633dda603ab033be87a35c5f31cb15b82cc1dc3824c0bfcb6051549`, had reported 423 ms and 406 ms for the same evidence hashes. A read of those files through the WSL 9p mount of `C:\` took 3887 ms and 3911 ms. Those longer times include the mount. Wall time is not part of the evidence hash. Two files do not establish an episodes-per-minute rate.
+
+The same v0.1.0 reader left the camera payloads `bulk_skipped` and still read their header stamps. On the 152 MB episode the four compressed-camera median header-minus-log values are between −726.9 ms and −726.2 ms, with frame id `meow`. On the second episode they are between −2003.6 ms and −2003.0 ms, again frame id `meow`. Those headers are not identified as capture timestamps. The two DualArx files contain no IMU topic and no magnetic-field topic.
 
 ## What this tool cannot conclude
 
@@ -84,6 +94,17 @@ The same source built for `x86_64-unknown-linux-musl` is `artifacts/external/rea
 - It is not an industrial functional-safety result.
 
 A separate training-review config asks for velocity, effort, camera capture time, the header relationship, and an outcome label. On the second episode that check is `insufficient_evidence`. With `--strict` the process exits 5 and reports 0 requirement violations. Exit 5 is an unfinished check, not a success and not a detected failure.
+
+## A second recording family, with IMU and magnetic-field headers
+
+`artifacts/external/sensexperience/episode_00350.mcap` and `episode_00352.mcap` were inspected with the same three v0.1.0 release binaries. Image, IMU, and magnetic-field payloads stayed undecoded. Header stamps were read. On both files the head IMU, the magnetometer, and the compressed cameras have minimum, median, and maximum header-minus-log of 0 ns, and no header was unreadable.
+
+| Episode | IMU headers | Magnetic-field headers | Frame id |
+| --- | ---: | ---: | --- |
+| `episode_00350.mcap` | 7728 | 7728 | `Head_IMU` |
+| `episode_00352.mcap` | 7679 | 7679 | `Head_IMU` |
+
+The six header-clock rows on each file matched across Windows, glibc, and musl. A zero header-minus-log value means the stored header and the recorder timestamp are the same number. It does not show an independent sensor capture time, and it does not show that the camera, IMU, and magnetometer were synchronized. It is a different clock relationship from the DualArx episodes above.
 
 ## Another recording, with force columns and no stated unit
 

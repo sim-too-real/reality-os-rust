@@ -8,28 +8,32 @@ This binary is built from `reality-os-rust`. The repository is not copied into a
 
 Built on this machine with `cargo build --release -p realityos-verify --bin realityos-shadow`. The compiler was rustc 1.95.0. The checksum was read again from `target/release/realityos-shadow.exe` after that build and still matches the table.
 
+Built from commit `aec49bb17b58175fa5482ebe3aa3a54c833673ce` after that checkout. An earlier executable, 3497984 bytes, SHA-256 `ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318`, predates the header-stamp change and is not this artifact.
+
 | Item | Value |
 | --- | --- |
 | File | `target/release/realityos-shadow.exe` |
-| Bytes | 3497984 |
-| SHA-256 | `ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318` |
+| Bytes | 3527168 |
+| SHA-256 | `259c140c9ee2090b0542beab8886ead705920907efce2150fcaa8f01a0620b0e` |
 
-A copy of that exact file, SHA-256 `ec394d9ca49ff6698372738086d83c873530d4f03cb954b234079f0e352af318`, was run from `%TEMP%\realityos-shadow-smoke`. `version` printed `realityos-shadow 0.1.0` and exited 0. `inspect` of `examples/shadow-hold/sim-21006/trace.mcap` exited 0 and wrote `INSPECTION.json`.
+A copy of that file was extracted from the local v0.1.0 Windows archive outside this repository. `version` printed `realityos-shadow 0.1.0` and exited 0. `inspect` of `examples/shadow-hold/sim-21006/trace.mcap` exited 0. The same binary's DualArx evidence hashes are in `examples/shadow-hold/external/AUDITING_A_152MB_RECORDING.md`. No GitHub Release has been published. `public_release` remains false.
 
 The executable includes the Rust standard library and the crates it was linked with. It is not a claim of zero dependencies, and it is not a 5 MB binary.
 
 `cargo tree -p realityos-verify --edges normal --depth 1` lists the direct dependencies: the in-repo Reality OS crates, plus `hex` 0.4.3, `rand` 0.8.8, `rayon` 1.12.0, `serde` 1.0.229, `serde_json` 1.0.151, `serde_yaml` 0.9.34, `sha2` 0.10.9, and `thiserror` 2.0.20. `realityos-ros2` depends on `mcap` 0.24.0 with its `zstd` and `lz4` features. Those compression crates are transitive. The repository license is MIT. Third-party crates keep the licenses in their own crates.
 
-The default WSL distro, `docker-desktop-data`, cannot mount `C:\`. The `docker-desktop` distro can. It is Alpine 3.19 with musl. Rust 1.95.0 was installed there for `x86_64-unknown-linux-musl`, and the release binary was built with `CARGO_TARGET_DIR=/tmp/shadow-linux` so it did not write the Windows `target` directory.
+The default WSL distro, `docker-desktop-data`, cannot mount `C:\`. The `docker-desktop` distro can. Rust 1.95.0 is installed there for `x86_64-unknown-linux-musl`. The v0.1.0 musl rebuild used `CARGO_TARGET_DIR=/tmp/shadow-linux-aec49bb` so it did not write the Windows `target` directory.
+
+The musl binary for this commit was rebuilt with `CARGO_TARGET_DIR=/tmp/shadow-linux-aec49bb`. An earlier file, `artifacts/external/realityos-shadow-linux`, 4506336 bytes, SHA-256 `27c5804d8633dda603ab033be87a35c5f31cb15b82cc1dc3824c0bfcb6051549`, is not that rebuild.
 
 | Item | Value |
 | --- | --- |
-| File | `artifacts/external/realityos-shadow-linux` |
-| Bytes | 4506336 |
-| SHA-256 | `27c5804d8633dda603ab033be87a35c5f31cb15b82cc1dc3824c0bfcb6051549` |
-| Format | ELF 64-bit x86-64, `file` reports static-pie. `ldd` still names `/lib/ld-musl-x86_64.so.1`. |
+| Commit | `aec49bb17b58175fa5482ebe3aa3a54c833673ce` |
+| Bytes | 4531104 |
+| SHA-256 | `d33a9ecce38c592be215030361ad6ab938039ca1d339b5745f153b215197a6f3` |
+| Host | rustc 1.95.0, `x86_64-unknown-linux-musl` |
 
-On that distro, `realityos-shadow version` printed `realityos-shadow 0.1.0`. `inspect` of `examples/shadow-hold/sim-21006/trace.mcap` exited 0. This is one musl build, not a glibc Ubuntu package and not a measured fleet binary. The Docker daemon on Windows is still not running.
+`version` and `inspect` of the synthetic bag exited 0 on that distro and again on Ubuntu 24.04. The glibc executable is separate. It was built by GitHub Actions run 46162916169 on ubuntu-latest with rustc 1.95.0. Uncompressed size 4960744 bytes, SHA-256 `9ddbd8a738d7fffe7ec19d7c7406d2924540492dabd831a2a417a1978b3426ca`. On Ubuntu 24.04 it links `libc.so.6` and `libgcc_s.so.1`. The uploaded Actions zip is 2039791 bytes and is not the executable size. Windows, glibc, and musl produced the same DualArx evidence hashes.
 
 ## Local package
 
@@ -44,7 +48,7 @@ cargo build --release -p realityos-verify --bin realityos-shadow
 target\release\realityos-shadow.exe version
 ```
 
-Linux was run in the `docker-desktop` WSL distro, Alpine 3.19, with rustc 1.95.0 targeting `x86_64-unknown-linux-musl`. The build used `CARGO_TARGET_DIR=/tmp/shadow-linux`. Copies of the two DualArx episodes on that filesystem were checked in 423 ms and 406 ms. Both exited 0 with no configured requirement violations, and both evidence hashes matched the Windows checks of the same files. The same command on a glibc system is:
+Linux musl for this commit used the `docker-desktop` WSL distro, rustc 1.95.0, and `CARGO_TARGET_DIR=/tmp/shadow-linux-aec49bb`. The glibc binary above came from Actions, not from a local glibc compile. The same command on a glibc system is:
 
 ```
 cargo build --release -p realityos-verify --bin realityos-shadow
