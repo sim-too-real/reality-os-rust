@@ -1567,8 +1567,13 @@ string frame_id
     fn lz4_and_unchunked_joint_state_roundtrip() {
         let message = joint_message("/joint_states", -0.25, 5_000, 7);
         for (compression, chunks) in [(BagCompression::Lz4, true), (BagCompression::None, false)] {
-            let bytes =
-                write_bag(&[message.clone()], compression, chunks, Some(1024)).expect("write");
+            let bytes = write_bag(
+                std::slice::from_ref(&message),
+                compression,
+                chunks,
+                Some(1024),
+            )
+            .expect("write");
             let mut topics = BTreeSet::new();
             topics.insert("/joint_states".into());
             let read = read_bytes(&bytes, &topics).expect("read");

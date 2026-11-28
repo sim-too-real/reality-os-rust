@@ -316,7 +316,7 @@ pub fn encode_joint_trajectory(msg: &JointTrajectoryMsg) -> Result<Vec<u8>, CdrE
 }
 
 pub fn decode_transform_stamped(bytes: &[u8]) -> Result<TransformStampedMsg, CdrError> {
-    crate::cdr::read_xcdr1(bytes, |reader| read_transform_stamped(reader))
+    crate::cdr::read_xcdr1(bytes, read_transform_stamped)
 }
 
 pub fn encode_transform_stamped(msg: &TransformStampedMsg) -> Result<Vec<u8>, CdrError> {
