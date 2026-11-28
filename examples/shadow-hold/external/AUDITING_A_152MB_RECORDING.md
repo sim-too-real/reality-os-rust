@@ -111,3 +111,31 @@ The six header-clock rows on each file matched across Windows, glibc, and musl. 
 `shu4dev/aic-cable-insertion_sample` is Apache-2.0. The raw ROS 2 bags are described as about 10–16 GB each and were not downloaded. Episode 0 of the LeRobot parquet subset is 144731 bytes, SHA-256 `4eed153598bbafe42dde4f6561b6eaa37cc8a43d16bdb8f21b4c2fd06f7475aa`, 686 rows at 20 Hz. `info.json` names joint positions and a wrist wrench and does not state their units. A small adapter wrote those columns into a zstd MCAP, SHA-256 `5f7efe1157a9268d179703266cbde4fdd0882d869b95e952c7e129d617653cee`. That file is not the original bag, and its timestamps are the dataset's row times, not a capture clock.
 
 The check reports a largest absolute wrench component of 21.11959457397461 and 4.864021301269531, both `unspecified`. Suitability for `review_simulated_insertion_wrench` is `suitable_with_limitations`. No documented physical failure was supplied with the episode, and none was declared. Evidence SHA-256 `e22370f8e9eb65f19a6d864fd500b1d668da4f56c5f1ef558bbe90c56ddcdb16`. The current binary checked that adapted file in 16 ms.
+
+## Unpublished drafts
+
+These four notes have not been posted. A public download URL does not exist, so none of them is ready to post. The two DualArx files together are 301,689,778 bytes.
+
+### ROS Discourse
+
+What We Found Auditing 301 MB of Robot Teleoperation Data in Rust.
+
+Two Apache-2.0 DualArx folding episodes, 152,310,520 and 149,379,258 bytes, were checked offline with `realityos-shadow` 0.1.0. The reader decoded 24,892 and 25,133 non-camera messages. Camera payloads stayed unread. Median `joint_states` header-minus-log time was −724,123,536 ns on the first episode and −2,000,118,717 ns on the second. The largest arm residuals were 0.41085460880148084 rad and 0.5181667234627241 rad, with no residual limit configured, so those residuals are observations. Windows, Linux glibc, and Linux musl produced the same evidence hashes. This is not a claim that a joint failed, that training would be worse, or that the camera and the arm were synchronized.
+
+### Show HN
+
+What We Found Auditing 301 MB of Robot Teleoperation Data in Rust.
+
+An offline Rust checker read two DualArx MCAP episodes, 301,689,778 bytes combined, without decoding the camera images. It decoded 50,025 non-camera messages. The joint-state headers sit about 724 ms behind log time in one episode and about 2.000 s behind in the other. The same evidence hashes came back on Windows, glibc, and musl. Header time is not a capture timestamp, and a residual without a configured limit is not a detected failure.
+
+### LinkedIn
+
+What We Found Auditing 301 MB of Robot Teleoperation Data in Rust.
+
+Before using a teleoperation episode for training review, the recording itself can be checked. On two public DualArx episodes, an offline reader found stable header-to-log offsets of about 724 ms and about 2.000 s, left the camera payloads unread, and produced the same evidence hash on three platforms. Those are properties of the file and the config. They are not a measured training loss and not a confirmed mechanical fault.
+
+### X
+
+What We Found Auditing 301 MB of Robot Teleoperation Data in Rust.
+
+Two DualArx episodes, 50,025 decoded non-camera messages. Joint-state headers lag log time by about 724 ms in one file and about 2.000 s in the other. Same evidence hash on Windows, glibc, and musl. Camera bytes were not decoded. This is not a claim that the robot or the training run failed.
