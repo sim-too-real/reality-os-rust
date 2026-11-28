@@ -31,3 +31,14 @@ jobs:
           test -s "$RUNNER_TEMP/shadow-inspect/INSPECTION.json"
           sha256sum target/release/realityos-shadow
           cp LICENSE "$RUNNER_TEMP/shadow-inspect/LICENSE"
+          cp target/release/realityos-shadow realityos-shadow-0.1.0-linux-glibc
+          cp LICENSE realityos-shadow-0.1.0-linux-glibc.LICENSE
+          sha256sum realityos-shadow-0.1.0-linux-glibc > realityos-shadow-0.1.0-linux-glibc.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realityos-shadow-0.1.0-linux-glibc
+          path: |
+            realityos-shadow-0.1.0-linux-glibc
+            realityos-shadow-0.1.0-linux-glibc.sha256
+            realityos-shadow-0.1.0-linux-glibc.LICENSE
+          if-no-files-found: error
