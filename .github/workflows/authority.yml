@@ -159,7 +159,7 @@ jobs:
           REALITYOS_REQUIRE_MUJOCO: "1"
           REALITYOS_VERIFY_SEEDS: "2"
           MUJOCO_GL: disable
-        run: cargo run -p realityos-verify -- milestone
+        run: cargo run -p realityos-verify --bin realityos-verify -- milestone
       - name: strict manipulation benchmark smoke
         env:
           REALITYOS_REQUIRE_MUJOCO: "1"
