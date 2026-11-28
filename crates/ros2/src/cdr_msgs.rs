@@ -334,6 +334,50 @@ pub fn encode_tf_message(msg: &TfMessage) -> Result<Vec<u8>, CdrError> {
     Ok(writer.finish())
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct PoseMsg {
+    pub position: [f64; 3],
+    pub orientation_xyzw: [f64; 4],
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PoseArrayMsg {
+    pub header: Header,
+    pub poses: Vec<PoseMsg>,
+}
+
+fn read_pose(reader: &mut CdrReader<'_>) -> Result<PoseMsg, CdrError> {
+    Ok(PoseMsg {
+        position: read_f64_array(reader)?,
+        orientation_xyzw: read_f64_array(reader)?,
+    })
+}
+
+pub fn decode_pose_array(bytes: &[u8]) -> Result<PoseArrayMsg, CdrError> {
+    crate::cdr::read_xcdr1(bytes, |reader| {
+        let header = read_header(reader)?;
+        let count = reader.read_seq_len()?;
+        let mut poses = Vec::with_capacity(count);
+        for _ in 0..count {
+            poses.push(read_pose(reader)?);
+        }
+        Ok(PoseArrayMsg { header, poses })
+    })
+}
+
+pub fn encode_pose_array(msg: &PoseArrayMsg) -> Result<Vec<u8>, CdrError> {
+    let mut writer = CdrWriter::new();
+    write_header(&mut writer, &msg.header)?;
+    let len =
+        u32::try_from(msg.poses.len()).map_err(|_| CdrError("sequence length exceeds bound"))?;
+    writer.write_u32(len);
+    for pose in &msg.poses {
+        write_f64s(&mut writer, &pose.position)?;
+        write_f64s(&mut writer, &pose.orientation_xyzw)?;
+    }
+    Ok(writer.finish())
+}
+
 pub fn decode_ros_string(bytes: &[u8]) -> Result<String, CdrError> {
     crate::cdr::read_xcdr1(bytes, |reader| reader.read_string())
 }
@@ -450,6 +494,45 @@ mod tests {
             effort: vec![],
         };
         assert!(encode_joint_state(&msg).is_err());
+    }
+
+    #[test]
+    fn pose_array_roundtrip_aligns_after_a_short_frame_id() {
+        let msg = PoseArrayMsg {
+            header: header(),
+            poses: vec![
+                PoseMsg {
+                    position: [0.1, -0.2, 0.3],
+                    orientation_xyzw: [0.0, 0.0, 0.0, 1.0],
+                },
+                PoseMsg {
+                    position: [1.0, 0.0, 0.0],
+                    orientation_xyzw: [0.5, 0.0, 0.0, 0.5],
+                },
+            ],
+        };
+        let bytes = encode_pose_array(&msg).expect("encode");
+        assert_eq!(decode_pose_array(&bytes).expect("decode"), msg);
+        let empty = PoseArrayMsg {
+            header: header(),
+            poses: Vec::new(),
+        };
+        assert_eq!(
+            decode_pose_array(&encode_pose_array(&empty).unwrap()).unwrap(),
+            empty
+        );
+    }
+
+    #[test]
+    fn non_finite_pose_position_is_rejected() {
+        let msg = PoseArrayMsg {
+            header: header(),
+            poses: vec![PoseMsg {
+                position: [f64::NAN, 0.0, 0.0],
+                orientation_xyzw: [0.0, 0.0, 0.0, 1.0],
+            }],
+        };
+        assert!(encode_pose_array(&msg).is_err());
     }
 
     #[test]

@@ -66,9 +66,9 @@ usage:
   realityos-shadow pack-synthetic --kind vertical_hold|horizontal_pinch --out DIR
   realityos-shadow bench --mcap FILE --requirements FILE --iterations N
 
-Exit 0: completed with no requirement violation.
+Exit 0: no requirement violation or confirmed failure. Stored class checks_incomplete means a check is inconclusive, so that code is not a completed check.
 Exit 2: usage.
-Exit 3: a requirement violation is present.
+Exit 3: a requirement violation or confirmed failure is present.
 Exit 4: the tool could not read or run.
 Exit 5: --strict and a requested check is unavailable or inconclusive.
 An anomaly does not by itself select exit 3.
@@ -131,7 +131,7 @@ fn cmd_compare(args: &[String]) -> Result<u8, String> {
         &render_compare_markdown(&report),
     )?;
     println!(
-        "exit_class={} comparison_findings={} baseline={} candidate={}",
+        "exit_code={code} exit_class={} comparison_findings={} baseline={} candidate={}",
         report.exit_class,
         report.findings.len(),
         report.baseline_sha256,
@@ -142,10 +142,62 @@ fn cmd_compare(args: &[String]) -> Result<u8, String> {
 
 fn cmd_bench_scale(args: &[String]) -> Result<u8, String> {
     let out = flag(args, "--out")?;
-    let dir = Path::new(&out);
-    fs::create_dir_all(dir).map_err(|err| err.to_string())?;
+    if flag(args, "--messages").is_err() {
+        return bench_scale_each_size_in_its_own_process(&out);
+    }
+    let messages: u32 = flag(args, "--messages")?
+        .parse()
+        .map_err(|_| "--messages must be 1000, 10000, or 100000".to_string())?;
+    if !matches!(messages, 1_000 | 10_000 | 100_000) {
+        return Err("--messages must be 1000, 10000, or 100000".into());
+    }
+    let row = bench_one_size(Path::new(&out), messages)?;
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&row).map_err(|err| err.to_string())?
+    );
+    Ok(0)
+}
+
+fn bench_scale_each_size_in_its_own_process(out: &str) -> Result<u8, String> {
+    let exe = std::env::current_exe().map_err(|err| format!("cannot find this executable: {err}"))?;
     let mut rows = Vec::new();
     for messages in [1_000u32, 10_000, 100_000] {
+        let output = std::process::Command::new(&exe)
+            .args([
+                "bench-scale",
+                "--out",
+                out,
+                "--messages",
+                &messages.to_string(),
+            ])
+            .output()
+            .map_err(|err| format!("cannot run size {messages}: {err}"))?;
+        if !output.status.success() {
+            return Err(format!(
+                "size {messages} failed: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+        let row: serde_json::Value = serde_json::from_slice(&output.stdout).map_err(|err| {
+            format!(
+                "size {messages} did not return a row: {err}; {}",
+                String::from_utf8_lossy(&output.stdout)
+            )
+        })?;
+        rows.push(row);
+    }
+    let body = serde_json::to_string_pretty(&rows).map_err(|err| err.to_string())?;
+    let dir = Path::new(out);
+    fs::create_dir_all(dir).map_err(|err| err.to_string())?;
+    fs::write(dir.join("SCALE_BENCH.json"), &body).map_err(|err| err.to_string())?;
+    println!("{body}");
+    Ok(0)
+}
+
+fn bench_one_size(dir: &Path, messages: u32) -> Result<serde_json::Value, String> {
+    fs::create_dir_all(dir).map_err(|err| err.to_string())?;
+    {
         let mut outgoing = Vec::new();
         outgoing.push(OutgoingMessage {
             topic: "/cam/image/compressed".into(),
@@ -153,6 +205,7 @@ fn cmd_bench_scale(args: &[String]) -> Result<u8, String> {
             schema_encoding: "ros2msg".into(),
             schema_text: COMPRESSED_IMAGE_SCHEMA.into(),
             log_time_ns: 1,
+            publish_time_ns: None,
             sequence: 1,
             payload: vec![0x5A; 65_536],
         });
@@ -176,6 +229,7 @@ fn cmd_bench_scale(args: &[String]) -> Result<u8, String> {
                 schema_encoding: "ros2msg".into(),
                 schema_text: JOINT_STATE_SCHEMA.into(),
                 log_time_ns: time,
+                publish_time_ns: None,
                 sequence: index + 1,
                 payload,
             });
@@ -189,8 +243,13 @@ fn cmd_bench_scale(args: &[String]) -> Result<u8, String> {
         let started = Instant::now();
         let read = read_bytes(&bytes, &topics).map_err(|err| err.to_string())?;
         let wall_ms = started.elapsed().as_millis();
+        let memory = current_process_memory();
         let file_sha256 = sha256_file(&path).map_err(|err| err.to_string())?;
-        rows.push(serde_json::json!({
+        let (working_set_bytes, private_bytes, memory_error) = match &memory {
+            Ok((working, private)) => (Some(*working), Some(*private), None),
+            Err(err) => (None, None, Some(err.as_str())),
+        };
+        return Ok(serde_json::json!({
             "messages": messages,
             "decoded_joint_samples": read.decoded.joints.len(),
             "file_bytes": bytes.len(),
@@ -200,13 +259,48 @@ fn cmd_bench_scale(args: &[String]) -> Result<u8, String> {
             "max_chunk_request_bytes": read.stats.max_chunk_request_bytes,
             "max_read_chunk_uncompressed_bytes": read.stats.max_read_chunk_uncompressed_bytes,
             "wall_ms": wall_ms,
+            "working_set_bytes": working_set_bytes,
+            "private_bytes": private_bytes,
+            "memory_error": memory_error,
+            "memory_note": "This process decoded only this size. working_set_bytes and private_bytes are sampled after the decode returns, while the file bytes and decoded samples are still held. This is not an allocator peak and not a fleet measurement. wall_ms uses a 1 ms timer. A value of 0 is that timer's floor, not a measured sub-millisecond decode.",
             "file_sha256": file_sha256,
         }));
     }
-    let body = serde_json::to_string_pretty(&rows).map_err(|err| err.to_string())?;
-    fs::write(dir.join("SCALE_BENCH.json"), &body).map_err(|err| err.to_string())?;
-    println!("{body}");
-    Ok(0)
+}
+
+fn current_process_memory() -> Result<(u64, u64), String> {
+    let pid = std::process::id();
+    let output = std::process::Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            &format!(
+                "$p = Get-Process -Id {pid}; Write-Output $p.WorkingSet64; Write-Output $p.PrivateMemorySize64"
+            ),
+        ])
+        .output()
+        .map_err(|err| format!("cannot sample process memory: {err}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "cannot sample process memory: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut lines = text.lines().filter(|line| !line.trim().is_empty());
+    let working = lines
+        .next()
+        .ok_or("process memory sample did not include a working set")?
+        .trim()
+        .parse::<u64>()
+        .map_err(|err| format!("cannot parse working set: {err}"))?;
+    let private = lines
+        .next()
+        .ok_or("process memory sample did not include private bytes")?
+        .trim()
+        .parse::<u64>()
+        .map_err(|err| format!("cannot parse private bytes: {err}"))?;
+    Ok((working, private))
 }
 
 fn write_product(

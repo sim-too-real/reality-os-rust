@@ -27,7 +27,7 @@ Acceptance is agreed in writing before work starts. A usable acceptance set is:
 - The customer's topics are read with a configuration they can re-run, without renaming those topics.
 - Two recordings of the same named task and condition produce a compare report whose findings cite requirement ids.
 - Exit status separates a requirement violation, an unsupported check, and a tool error.
-- A check that lacks a unit, a joint identity, or a permitted limit stays unavailable.
+- A missing unit does not make the check unavailable. The bound is not applied, and the report says so. A check that was not configured stays unavailable.
 
 Price hypothesis: USD 2,000–5,000 for that bounded integration. A larger cell, a non-MCAP log, or a qualified contact model is a different scope and is not included at this price.
 

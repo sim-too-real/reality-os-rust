@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-pub use checks::{joint_position_fingerprint, run_checks};
+pub use checks::{joint_position_fingerprint, pose_array_fingerprint, run_checks};
 
 pub const SCHEMA: &str = "realityos.regression_config/v1";
 pub const REPORT_SCHEMA: &str = "realityos.regression_report/v1";
@@ -58,6 +58,8 @@ pub struct Config {
     #[serde(default)]
     pub twists: Vec<TwistLimit>,
     #[serde(default)]
+    pub poses: Vec<PoseLimit>,
+    #[serde(default)]
     pub command_observation: Option<CommandLink>,
     #[serde(default)]
     pub command_ids: Option<CommandIdConfig>,
@@ -99,6 +101,8 @@ pub struct UnitConfig {
     pub twist_linear: String,
     #[serde(default)]
     pub twist_angular: String,
+    #[serde(default)]
+    pub pose_position: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -123,6 +127,8 @@ pub struct TopicConfig {
     pub joint_trajectory: Vec<String>,
     #[serde(default)]
     pub transform: Vec<String>,
+    #[serde(default)]
+    pub pose_array: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -183,6 +189,20 @@ pub struct EffortClaim {
 
 fn effort_unavailable() -> String {
     "unavailable".into()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PoseLimit {
+    pub topic: String,
+    /// Index into the pose array. Absent applies to every pose in the message.
+    #[serde(default)]
+    pub index: Option<u32>,
+    /// `x`, `y`, `z`, `position_norm`, or `quaternion_norm_error`.
+    pub component: String,
+    pub unit: String,
+    pub abs_max: f64,
+    #[serde(default)]
+    pub requirement_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -252,6 +272,8 @@ pub struct TrackingConfig {
     pub align_window_ns: Option<u64>,
     #[serde(default)]
     pub require_match: bool,
+    #[serde(default)]
+    pub requirement_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -525,7 +547,7 @@ pub fn compare_paths(
         candidate_sha256: candidate_report.recording_sha256.clone(),
         config_sha256: baseline_report.config_sha256.clone(),
         evidence_sha256: String::new(),
-        exit_class: exit_class_from_findings(&findings, false),
+        exit_class: compare_exit_class(&findings, &observations),
         findings,
         observations,
         limitations,
@@ -571,10 +593,20 @@ pub fn compare_exit_status(report: &CompareReport, strict: bool) -> u8 {
         return 3;
     }
     if strict
-        && report
+        && (report
             .limitations
             .iter()
             .any(|item| item.contains("inconclusive"))
+            || report.observations.iter().any(|item| {
+                item.name == "comparison_withheld"
+                    && (item.value.get("baseline_applicability").and_then(|value| value.as_str())
+                        == Some("unavailable")
+                        || item
+                            .value
+                            .get("candidate_applicability")
+                            .and_then(|value| value.as_str())
+                            == Some("unavailable"))
+            }))
     {
         return 5;
     }
@@ -585,16 +617,33 @@ fn exit_class(checks: &[CheckReport], strict: bool) -> String {
     match exit_status(checks, strict) {
         3 => "requirement_violation".into(),
         5 => "strict_inconclusive".into(),
+        _ if checks
+            .iter()
+            .any(|check| check.applicability == "inconclusive") =>
+        {
+            "checks_incomplete".into()
+        }
         _ => "completed_no_requirement_violation".into(),
     }
 }
 
-fn exit_class_from_findings(findings: &[Finding], strict: bool) -> String {
-    let _ = strict;
+fn comparison_was_inconclusive(observations: &[Observation]) -> bool {
+    observations.iter().any(|item| {
+        item.name == "comparison_withheld"
+            && (item.value.get("baseline_applicability").and_then(|value| value.as_str())
+                == Some("inconclusive")
+                || item.value.get("candidate_applicability").and_then(|value| value.as_str())
+                    == Some("inconclusive"))
+    })
+}
+
+fn compare_exit_class(findings: &[Finding], observations: &[Observation]) -> String {
     if findings.iter().any(|finding| {
         finding.kind == "requirement_violation" || finding.kind == "independently_confirmed_failure"
     }) {
         "requirement_violation".into()
+    } else if comparison_was_inconclusive(observations) {
+        "comparison_incomplete".into()
     } else {
         "completed_no_requirement_violation".into()
     }
@@ -638,6 +687,10 @@ fn fingerprint_map(
     for sample in &decoded.joints {
         topics.insert(sample.topic.clone());
     }
+    let mut pose_topics = std::collections::BTreeSet::new();
+    for sample in &decoded.poses {
+        pose_topics.insert(sample.topic.clone());
+    }
     let mut map = serde_json::Map::new();
     for topic in topics {
         let samples: Vec<_> = decoded
@@ -647,6 +700,15 @@ fn fingerprint_map(
             .cloned()
             .collect();
         map.insert(topic, json!(joint_position_fingerprint(&samples)));
+    }
+    for topic in pose_topics {
+        let samples: Vec<_> = decoded
+            .poses
+            .iter()
+            .filter(|sample| sample.topic == topic)
+            .cloned()
+            .collect();
+        map.insert(topic, json!(pose_array_fingerprint(&samples)));
     }
     map
 }
@@ -706,6 +768,11 @@ pub fn render_markdown(report: &Report) -> String {
         class = if report.recording_class.is_empty() { "unset" } else { &report.recording_class },
         exit = report.exit_class,
     );
+    if report.exit_class == "checks_incomplete" {
+        text.push_str(
+            "At least one check is inconclusive. This exit class is not a completed check and not a requirement violation.\n\n",
+        );
+    }
     text.push_str("## Recording\n\n");
     text.push_str(&format!(
         "- SHA-256: `{}`\n- Config SHA-256: `{}`\n- Evidence SHA-256: `{}`\n- Profile `{}`, library `{}`\n- Duration ns: `{}`\n- Chunks: {}, compression `{}`, chunk filter used: {}\n- Bytes read from chunks or linear scan: {}, file bytes: {}\n- Max chunk request: {} bytes, max uncompressed chunk selected for read: {} bytes\n- Wall time: {} ms, messages decoded: {}\n\n",
@@ -748,20 +815,29 @@ pub fn render_markdown(report: &Report) -> String {
     text.push('\n');
     for check in &report.checks {
         text.push_str(&format!("## {}\n\n", check.id));
+        text.push_str("Inputs:\n\n");
+        for input in &check.inputs {
+            text.push_str(&format!("- {input}\n"));
+        }
+        text.push_str("\nAssumptions:\n\n");
+        for assumption in &check.assumptions {
+            text.push_str(&format!("- {assumption}\n"));
+        }
         text.push_str(&format!(
-            "Applicability: `{}`. {}\n\nThreshold source: {}.\n\n",
+            "\nApplicability: `{}`. {}\n\nThreshold source: {}.\n\n",
             check.applicability, check.applicability_reason, check.threshold_source
         ));
         if check.findings.is_empty() {
             text.push_str("No findings.\n\n");
         } else {
             text.push_str(
-                "| Kind | Severity | Subject | Time | Summary |\n|---|---|---|---|---|\n",
+                "| Kind | Requirement | Severity | Subject | Time | Summary |\n|---|---|---|---|---|---|\n",
             );
             for finding in &check.findings {
                 text.push_str(&format!(
-                    "| `{}` | {} | `{}` | {} | {} |\n",
+                    "| `{}` | `{}` | {} | `{}` | {} | {} |\n",
                     finding.kind,
+                    finding.requirement_id,
                     finding.severity,
                     finding.subject,
                     finding
@@ -796,7 +872,7 @@ pub fn render_markdown(report: &Report) -> String {
     for limit in &report.limits {
         text.push_str(&format!("- {limit}\n"));
     }
-    text.push_str("\nExit 0 means the check finished with no requirement violation. Exit 3 means a requirement violation is present. Exit 4 is a tool error. Exit 5 with `--strict` means a requested check was unavailable or inconclusive. An anomaly does not by itself change the exit class.\n");
+    text.push_str("\nExit code 0 means no requirement violation or confirmed failure was found. Exit class `checks_incomplete` means at least one check is inconclusive, so that code is not a completed check. Exit 3 means a requirement violation or confirmed failure is present. Exit 4 is a tool error. Exit 5 with `--strict` means a requested check was unavailable or inconclusive. An anomaly does not by itself change the exit class.\n");
     text
 }
 
@@ -813,14 +889,25 @@ pub fn render_compare_markdown(report: &CompareReport) -> String {
         evidence = report.evidence_sha256,
     );
     if report.findings.is_empty() {
-        text.push_str("No comparison findings.\n\n");
+        if comparison_was_inconclusive(&report.observations) {
+            text.push_str(
+                "No comparison findings. A check listed below was not a completed regression, so this is not a pass.\n\n",
+            );
+        } else {
+            text.push_str("No comparison findings.\n\n");
+        }
     } else {
-        text.push_str("| Kind | Subject | Summary |\n|---|---|---|\n");
+        text.push_str("| Kind | Requirement | Subject | Time | Summary |\n|---|---|---|---|---|\n");
         for finding in &report.findings {
             text.push_str(&format!(
-                "| `{}` | `{}` | {} |\n",
+                "| `{}` | `{}` | `{}` | {} | {} |\n",
                 finding.kind,
+                finding.requirement_id,
                 finding.subject,
+                finding
+                    .timestamp_ns
+                    .map(|time| time.to_string())
+                    .unwrap_or_else(|| "-".into()),
                 finding.summary.replace('|', "/")
             ));
         }
@@ -837,4 +924,248 @@ pub fn render_compare_markdown(report: &CompareReport) -> String {
         text.push_str(&format!("- {limitation}\n"));
     }
     text
+}
+
+#[cfg(test)]
+mod exit_tests {
+    use super::*;
+
+    fn finding(kind: &str) -> Finding {
+        Finding {
+            kind: kind.into(),
+            severity: "fail".into(),
+            timestamp_ns: Some(10),
+            subject: "joint".into(),
+            requirement_id: "req".into(),
+            summary: kind.into(),
+            evidence: json!({}),
+        }
+    }
+
+    fn check(applicability: &str, findings: Vec<Finding>) -> CheckReport {
+        CheckReport {
+            id: "actuator_motion".into(),
+            inputs: Vec::new(),
+            assumptions: Vec::new(),
+            applicability: applicability.into(),
+            applicability_reason: "test".into(),
+            threshold_source: "test".into(),
+            findings,
+            observations: Vec::new(),
+            limitations: Vec::new(),
+            reproduction: "test".into(),
+        }
+    }
+
+    fn compare(findings: Vec<Finding>, limitations: Vec<&str>) -> CompareReport {
+        let empty = Report {
+            schema: String::new(),
+            classification: String::new(),
+            tool_confirmed_physical_measurement: false,
+            robot_id: String::new(),
+            task_id: String::new(),
+            condition_id: String::new(),
+            recording_class: String::new(),
+            recording_sha256: String::new(),
+            config_sha256: String::new(),
+            evidence_sha256: String::new(),
+            exit_class: String::new(),
+            inspection: realityos_ros2::native::Inspection {
+                profile: String::new(),
+                library: String::new(),
+                summary_present: false,
+                start_time_ns: None,
+                end_time_ns: None,
+                duration_ns: None,
+                message_count: None,
+                chunk_count: 0,
+                compression: Vec::new(),
+                max_uncompressed_chunk_bytes: 0,
+                max_compressed_chunk_bytes: 0,
+                channels: Vec::new(),
+                notes: Vec::new(),
+            },
+            fingerprints: serde_json::Map::new(),
+            checks: Vec::new(),
+            timing: Timing {
+                wall_time_ms: 0,
+                bytes_read: 0,
+                max_chunk_request_bytes: 0,
+                max_read_chunk_uncompressed_bytes: 0,
+                chunks_read: 0,
+                chunks_skipped: 0,
+                chunk_filter_used: false,
+                messages_decoded: 0,
+                file_bytes: 0,
+            },
+            limits: Vec::new(),
+        };
+        CompareReport {
+            schema: String::new(),
+            classification: String::new(),
+            tool_confirmed_physical_measurement: false,
+            task_id: String::new(),
+            condition_id: String::new(),
+            alignment: String::new(),
+            baseline_sha256: String::new(),
+            candidate_sha256: String::new(),
+            config_sha256: String::new(),
+            evidence_sha256: String::new(),
+            exit_class: String::new(),
+            findings,
+            observations: Vec::new(),
+            limitations: limitations.into_iter().map(str::to_string).collect(),
+            baseline: empty.clone(),
+            candidate: empty,
+        }
+    }
+
+    #[test]
+    fn exit_classes_separate_violations_anomalies_and_unsupported_checks() {
+        let anomaly = check("applicable", vec![finding("anomaly")]);
+        assert_eq!(exit_status(&[anomaly], true), 0);
+        let suspected = check("applicable", vec![finding("suspected_cause")]);
+        assert_eq!(exit_status(&[suspected], false), 0);
+        let violation = check(
+            "unavailable",
+            vec![finding("requirement_violation")],
+        );
+        assert_eq!(exit_status(&[violation], false), 3);
+        let confirmed = check(
+            "applicable",
+            vec![finding("independently_confirmed_failure")],
+        );
+        assert_eq!(exit_status(&[confirmed], false), 3);
+        let unsupported = check("unavailable", Vec::new());
+        assert_eq!(exit_status(&[unsupported.clone()], false), 0);
+        assert_eq!(exit_status(&[unsupported], true), 5);
+        assert_eq!(
+            compare_exit_status(&compare(vec![finding("requirement_violation")], vec!["numeric position comparison is inconclusive"]), true),
+            3
+        );
+        assert_eq!(
+            compare_exit_status(&compare(Vec::new(), vec!["numeric position comparison is inconclusive"]), true),
+            5
+        );
+        assert_eq!(
+            compare_exit_status(&compare(Vec::new(), vec!["numeric position comparison is inconclusive"]), false),
+            0
+        );
+    }
+
+    #[test]
+    fn an_empty_comparison_with_a_withheld_check_is_not_called_a_pass() {
+        let mut report = compare(Vec::new(), Vec::new());
+        report.observations.push(Observation {
+            subject: "actuator_motion".into(),
+            name: "comparison_withheld".into(),
+            value: json!({
+                "baseline_applicability": "applicable",
+                "candidate_applicability": "inconclusive",
+            }),
+        });
+        let text = render_compare_markdown(&report);
+        assert!(text.contains("not a pass"));
+        assert!(text.contains("comparison_withheld"));
+        let clean = render_compare_markdown(&compare(Vec::new(), Vec::new()));
+        assert!(clean.contains("No comparison findings."));
+        assert!(!clean.contains("not a pass"));
+    }
+
+    #[test]
+    fn a_withheld_comparison_is_not_stored_as_completed() {
+        let findings = Vec::new();
+        let withheld = vec![Observation {
+            subject: "actuator_motion".into(),
+            name: "comparison_withheld".into(),
+            value: json!({
+                "baseline_applicability": "applicable",
+                "candidate_applicability": "inconclusive",
+            }),
+        }];
+        assert_eq!(
+            compare_exit_class(&findings, &withheld),
+            "comparison_incomplete"
+        );
+        let unconfigured = vec![Observation {
+            subject: "contact_grasp".into(),
+            name: "comparison_withheld".into(),
+            value: json!({
+                "baseline_applicability": "unavailable",
+                "candidate_applicability": "unavailable",
+            }),
+        }];
+        assert_eq!(
+            compare_exit_class(&findings, &unconfigured),
+            "completed_no_requirement_violation"
+        );
+        let violation = vec![finding("requirement_violation")];
+        assert_eq!(
+            compare_exit_class(&violation, &withheld),
+            "requirement_violation"
+        );
+        assert_eq!(
+            compare_exit_class(&findings, &[]),
+            "completed_no_requirement_violation"
+        );
+        let mut report = compare(
+            Vec::new(),
+            vec!["A check that was not configured was not compared."],
+        );
+        report.observations = unconfigured;
+        assert_eq!(compare_exit_status(&report, false), 0);
+        assert_eq!(compare_exit_status(&report, true), 5);
+        assert!(report
+            .limitations
+            .iter()
+            .all(|item| !item.contains("inconclusive")));
+    }
+
+    #[test]
+    fn the_human_report_names_the_requirement_and_the_check_inputs() {
+        let mut report = compare(Vec::new(), Vec::new()).baseline;
+        let mut motion = check("applicable", vec![finding("requirement_violation")]);
+        motion.inputs = vec!["joint position".into()];
+        motion.assumptions = vec!["the configured unit is rad".into()];
+        report.checks = vec![motion];
+        let text = render_markdown(&report);
+        assert!(text.contains("## actuator_motion"));
+        assert!(text.contains("- joint position"));
+        assert!(text.contains("- the configured unit is rad"));
+        assert!(text.contains("| `requirement_violation` | `req` |"));
+    }
+
+    #[test]
+    fn an_inconclusive_check_is_not_stored_as_completed() {
+        let checks = vec![
+            check("inconclusive", Vec::new()),
+            check("applicable", Vec::new()),
+        ];
+        assert_eq!(exit_class(&checks, false), "checks_incomplete");
+        assert_eq!(exit_status(&checks, false), 0);
+        assert_eq!(exit_status(&checks, true), 5);
+        let violation = vec![check(
+            "inconclusive",
+            vec![finding("requirement_violation")],
+        )];
+        assert_eq!(exit_class(&violation, false), "requirement_violation");
+        let done = vec![check("applicable", Vec::new())];
+        assert_eq!(exit_class(&done, false), "completed_no_requirement_violation");
+        let unconfigured = vec![
+            check("unavailable", Vec::new()),
+            check("applicable", Vec::new()),
+        ];
+        assert_eq!(
+            exit_class(&unconfigured, false),
+            "completed_no_requirement_violation"
+        );
+        assert_eq!(exit_status(&unconfigured, true), 5);
+        let mut report = compare(Vec::new(), Vec::new()).baseline;
+        report.exit_class = exit_class(&checks, false);
+        report.checks = checks;
+        let text = render_markdown(&report);
+        assert!(text.contains("checks_incomplete"));
+        assert!(text.contains("not a completed check"));
+        assert!(!text.contains("the check finished"));
+    }
 }

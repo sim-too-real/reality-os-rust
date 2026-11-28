@@ -18,10 +18,12 @@
     "wrench_force": "unspecified",
     "wrench_torque": "unspecified",
     "twist_linear": "unspecified",
-    "twist_angular": "unspecified"
+    "twist_angular": "unspecified",
+    "pose_position": "unspecified"
   },
   "topics": {
-    "joint_state": ["io_teleop/joint_states", "io_teleop/joint_cmd", "io_teleop/target_gripper_status"]
+    "joint_state": ["io_teleop/joint_states", "io_teleop/joint_cmd", "io_teleop/target_gripper_status"],
+    "pose_array": ["io_teleop/target_ee_poses"]
   },
   "joints": [
     {"name": "left_joint1", "identity": "dual_arx_r5a/left_joint1", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
@@ -31,13 +33,15 @@
     {"name": "left_joint5", "identity": "dual_arx_r5a/left_joint5", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
     {"name": "left_joint6", "identity": "dual_arx_r5a/left_joint6", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
     {"name": "left_joint7", "identity": "dual_arx_r5a/left_gripper", "joint_type": "gripper_binary", "position_unit": "open_closed", "position_min": 0.0, "position_max": 1.0, "effort_semantics": "unavailable", "requirement_id": "dataset_card_gripper_encoding"},
+    {"name": "left_gripper", "identity": "dual_arx_r5a/left_gripper", "joint_type": "gripper_binary", "position_unit": "open_closed", "position_min": 0.0, "position_max": 1.0, "effort_semantics": "unavailable", "requirement_id": "dataset_card_gripper_encoding", "topics": ["io_teleop/target_gripper_status"]},
     {"name": "right_joint1", "identity": "dual_arx_r5a/right_joint1", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
     {"name": "right_joint2", "identity": "dual_arx_r5a/right_joint2", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
     {"name": "right_joint3", "identity": "dual_arx_r5a/right_joint3", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
     {"name": "right_joint4", "identity": "dual_arx_r5a/right_joint4", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
     {"name": "right_joint5", "identity": "dual_arx_r5a/right_joint5", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
     {"name": "right_joint6", "identity": "dual_arx_r5a/right_joint6", "joint_type": "revolute", "position_unit": "rad", "effort_semantics": "unavailable"},
-    {"name": "right_joint7", "identity": "dual_arx_r5a/right_gripper", "joint_type": "gripper_binary", "position_unit": "open_closed", "position_min": 0.0, "position_max": 1.0, "effort_semantics": "unavailable", "requirement_id": "dataset_card_gripper_encoding"}
+    {"name": "right_joint7", "identity": "dual_arx_r5a/right_gripper", "joint_type": "gripper_binary", "position_unit": "open_closed", "position_min": 0.0, "position_max": 1.0, "effort_semantics": "unavailable", "requirement_id": "dataset_card_gripper_encoding"},
+    {"name": "right_gripper", "identity": "dual_arx_r5a/right_gripper", "joint_type": "gripper_binary", "position_unit": "open_closed", "position_min": 0.0, "position_max": 1.0, "effort_semantics": "unavailable", "requirement_id": "dataset_card_gripper_encoding", "topics": ["io_teleop/target_gripper_status"]}
   ],
   "command_observation": {
     "command_topic": "io_teleop/joint_cmd",

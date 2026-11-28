@@ -21,8 +21,8 @@ use mcap::{Compression, Summary, WriteOptions, Writer};
 
 use crate::cdr::{decode_wrench_stamped, CdrError};
 use crate::cdr_msgs::{
-    decode_joint_state, decode_joint_trajectory, decode_ros_string, decode_tf_message,
-    decode_transform_stamped, decode_twist, decode_twist_stamped, stamp_to_ns,
+    decode_joint_state, decode_joint_trajectory, decode_pose_array, decode_ros_string,
+    decode_tf_message, decode_transform_stamped, decode_twist, decode_twist_stamped, stamp_to_ns,
 };
 
 pub const MAX_RECORD_BYTES: usize = 64 * 1024 * 1024;
@@ -157,6 +157,19 @@ pub struct TransformSample {
     pub rotation_xyzw: [f64; 4],
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct PoseValue {
+    pub position: [f64; 3],
+    pub orientation_xyzw: [f64; 4],
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PoseSample {
+    pub topic: String,
+    pub time: SampleTime,
+    pub poses: Vec<PoseValue>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StringSample {
     pub topic: String,
@@ -182,6 +195,7 @@ pub struct DecodedRecording {
     pub trajectories: Vec<TrajectorySample>,
     pub transforms: Vec<TransformSample>,
     pub strings: Vec<StringSample>,
+    pub poses: Vec<PoseSample>,
     pub decode_issues: Vec<DecodeIssue>,
     pub decode_issue_count: u64,
 }
@@ -195,6 +209,7 @@ impl Default for DecodedRecording {
             trajectories: Vec::new(),
             transforms: Vec::new(),
             strings: Vec::new(),
+            poses: Vec::new(),
             decode_issues: Vec::new(),
             decode_issue_count: 0,
         }
@@ -231,6 +246,7 @@ enum MsgKind {
     TransformStamped,
     TfMessage,
     RosString,
+    PoseArray,
 }
 
 impl MsgKind {
@@ -244,6 +260,7 @@ impl MsgKind {
             Self::TransformStamped => "geometry_msgs/TransformStamped",
             Self::TfMessage => "tf2_msgs/TFMessage",
             Self::RosString => "std_msgs/String",
+            Self::PoseArray => "geometry_msgs/PoseArray",
         }
     }
 
@@ -271,6 +288,7 @@ impl MsgKind {
             ],
             Self::TfMessage => &["transform_stamped[] transforms"],
             Self::RosString => &["string data"],
+            Self::PoseArray => &["header header", "pose[] poses"],
         }
     }
 }
@@ -293,6 +311,7 @@ fn kind_from_name(name: &str) -> Option<MsgKind> {
         }
         "tf2_msgs/msg/TFMessage" | "tf2_msgs/TFMessage" => Some(MsgKind::TfMessage),
         "std_msgs/msg/String" | "std_msgs/String" => Some(MsgKind::RosString),
+        "geometry_msgs/msg/PoseArray" | "geometry_msgs/PoseArray" => Some(MsgKind::PoseArray),
         _ => None,
     }
 }
@@ -449,6 +468,7 @@ fn norm_type(ty: &str) -> String {
         "geometry_msgs/Wrench" | "geometry_msgs/msg/Wrench" => "wrench",
         "geometry_msgs/Twist" | "geometry_msgs/msg/Twist" => "twist",
         "geometry_msgs/Quaternion" | "geometry_msgs/msg/Quaternion" => "quaternion",
+        "Pose" | "geometry_msgs/Pose" | "geometry_msgs/msg/Pose" => "pose",
         "geometry_msgs/Transform" | "geometry_msgs/msg/Transform" => "transform",
         "geometry_msgs/TransformStamped" | "geometry_msgs/msg/TransformStamped" => {
             "transform_stamped"
@@ -990,6 +1010,7 @@ fn accept_payload(
         Some("geometry_msgs/TransformStamped") => MsgKind::TransformStamped,
         Some("tf2_msgs/TFMessage") => MsgKind::TfMessage,
         Some("std_msgs/String") => MsgKind::RosString,
+        Some("geometry_msgs/PoseArray") => MsgKind::PoseArray,
         _ => {
             push_issue(
                 decoded,
@@ -1021,6 +1042,7 @@ enum DecodedMsg {
     Trajectory(crate::cdr_msgs::JointTrajectoryMsg),
     Transform(Vec<crate::cdr_msgs::TransformStampedMsg>),
     Text(String),
+    Pose(crate::cdr_msgs::PoseArrayMsg),
 }
 
 fn decode_kind(kind: MsgKind, data: &[u8]) -> Result<DecodedMsg, CdrError> {
@@ -1055,6 +1077,7 @@ fn decode_kind(kind: MsgKind, data: &[u8]) -> Result<DecodedMsg, CdrError> {
         }
         MsgKind::TfMessage => Ok(DecodedMsg::Transform(decode_tf_message(data)?.transforms)),
         MsgKind::RosString => Ok(DecodedMsg::Text(decode_ros_string(data)?)),
+        MsgKind::PoseArray => Ok(DecodedMsg::Pose(decode_pose_array(data)?)),
     }
 }
 
@@ -1155,6 +1178,21 @@ fn push_message(
             sequence: header.sequence,
             data,
         }),
+        DecodedMsg::Pose(msg) => decoded.poses.push(PoseSample {
+            topic: topic.into(),
+            time: sample_time(
+                header,
+                Some((msg.header.sec, msg.header.nanosec, msg.header.frame_id)),
+            ),
+            poses: msg
+                .poses
+                .into_iter()
+                .map(|pose| PoseValue {
+                    position: pose.position,
+                    orientation_xyzw: pose.orientation_xyzw,
+                })
+                .collect(),
+        }),
     }
 }
 
@@ -1184,6 +1222,7 @@ pub struct OutgoingMessage {
     pub schema_encoding: String,
     pub schema_text: String,
     pub log_time_ns: u64,
+    pub publish_time_ns: Option<u64>,
     pub sequence: u32,
     pub payload: Vec<u8>,
 }
@@ -1235,7 +1274,7 @@ pub fn write_bag(
                 channel_id,
                 sequence: message.sequence,
                 log_time: message.log_time_ns,
-                publish_time: message.log_time_ns,
+                publish_time: message.publish_time_ns.unwrap_or(message.log_time_ns),
             },
             &message.payload,
         )?;
@@ -1262,6 +1301,14 @@ string format
 uint8[] data
 ";
 
+pub const POSE_ARRAY_SCHEMA: &str = "\
+# An array of poses with a header for global reference.
+
+std_msgs/Header header
+
+Pose[] poses
+";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1286,6 +1333,7 @@ mod tests {
             schema_encoding: "ros2msg".into(),
             schema_text: JOINT_STATE_SCHEMA.into(),
             log_time_ns: time,
+            publish_time_ns: None,
             sequence,
             payload,
         }
@@ -1334,6 +1382,7 @@ string frame_id
             schema_encoding: "ros2msg".into(),
             schema_text: COMPRESSED_IMAGE_SCHEMA.into(),
             log_time_ns: 1_000,
+            publish_time_ns: None,
             sequence: 1,
             payload: vec![0x5A; 8_192],
         };
@@ -1389,6 +1438,219 @@ string frame_id
             assert_eq!(read.decoded.joints[0].time.sequence, 7);
             assert_eq!(read.inspection.profile, "ros2");
         }
+    }
+
+    #[test]
+    fn pose_array_schema_from_a_recording_is_decodable() {
+        let support = classify_channel(
+            "geometry_msgs/PoseArray",
+            "ros2msg",
+            POSE_ARRAY_SCHEMA,
+            "cdr",
+        );
+        assert_eq!(support.status, "decodable");
+        assert_eq!(support.kind.as_deref(), Some("geometry_msgs/PoseArray"));
+    }
+
+    #[test]
+    fn pose_array_roundtrip_keeps_index_order() {
+        use crate::cdr_msgs::{encode_pose_array, PoseArrayMsg, PoseMsg};
+        let payload = encode_pose_array(&PoseArrayMsg {
+            header: Header {
+                sec: 4,
+                nanosec: 5,
+                frame_id: "base".into(),
+            },
+            poses: vec![
+                PoseMsg {
+                    position: [0.2, 0.0, 0.4],
+                    orientation_xyzw: [0.0, 0.0, 0.0, 1.0],
+                },
+                PoseMsg {
+                    position: [-0.2, 0.1, 0.4],
+                    orientation_xyzw: [0.0, 0.0, 0.0, 1.0],
+                },
+            ],
+        })
+        .expect("encode");
+        let message = OutgoingMessage {
+            topic: "/target_ee_poses".into(),
+            schema_name: "geometry_msgs/PoseArray".into(),
+            schema_encoding: "ros2msg".into(),
+            schema_text: POSE_ARRAY_SCHEMA.into(),
+            log_time_ns: 8_000,
+            publish_time_ns: None,
+            sequence: 3,
+            payload,
+        };
+        let bytes = write_bag(&[message], BagCompression::Zstd, true, Some(1024)).expect("write");
+        let mut topics = BTreeSet::new();
+        topics.insert("/target_ee_poses".into());
+        let read = read_bytes(&bytes, &topics).expect("read");
+        assert_eq!(read.decoded.poses.len(), 1);
+        assert_eq!(read.decoded.poses[0].time.frame_id, "base");
+        assert_eq!(read.decoded.poses[0].time.sequence, 3);
+        assert_eq!(read.decoded.poses[0].poses[0].position, [0.2, 0.0, 0.4]);
+        assert_eq!(read.decoded.poses[0].poses[1].position, [-0.2, 0.1, 0.4]);
+        assert!(read.decoded.joints.is_empty());
+    }
+
+    #[test]
+    fn native_wrench_twist_trajectory_and_tf_roundtrip() {
+        use crate::cdr::{encode_wrench_stamped, WrenchStamped};
+        use crate::cdr_msgs::{
+            encode_joint_trajectory, encode_tf_message, encode_twist, encode_twist_stamped, Header,
+            JointTrajectoryMsg, JointTrajectoryPointMsg, TfMessage, TransformMsg,
+            TransformStampedMsg, TwistMsg, TwistStampedMsg,
+        };
+        let header = Header {
+            sec: 3,
+            nanosec: 4,
+            frame_id: "base".into(),
+        };
+        let messages = vec![
+            OutgoingMessage {
+                topic: "/ft".into(),
+                schema_name: "geometry_msgs/WrenchStamped".into(),
+                schema_encoding: "ros2msg".into(),
+                schema_text: "std_msgs/msg/Header header\ngeometry_msgs/msg/Wrench wrench\n".into(),
+                log_time_ns: 10,
+                publish_time_ns: Some(80),
+                sequence: 1,
+                payload: encode_wrench_stamped(&WrenchStamped {
+                    sec: 3,
+                    nanosec: 4,
+                    frame_id: "tool".into(),
+                    force_n: [1.0, 0.0, 0.0],
+                    torque_nm: [0.0, 2.0, 0.0],
+                })
+                .expect("wrench"),
+            },
+            OutgoingMessage {
+                topic: "/cmd_vel".into(),
+                schema_name: "geometry_msgs/Twist".into(),
+                schema_encoding: "ros2msg".into(),
+                schema_text: "geometry_msgs/msg/Vector3 linear\ngeometry_msgs/msg/Vector3 angular\n"
+                    .into(),
+                log_time_ns: 20,
+                publish_time_ns: None,
+                sequence: 2,
+                payload: encode_twist(&TwistMsg {
+                    linear: [0.3, 0.0, 0.0],
+                    angular: [0.0, 0.0, 0.1],
+                })
+                .expect("twist"),
+            },
+            OutgoingMessage {
+                topic: "/cmd_vel_stamped".into(),
+                schema_name: "geometry_msgs/TwistStamped".into(),
+                schema_encoding: "ros2msg".into(),
+                schema_text: "std_msgs/msg/Header header\ngeometry_msgs/msg/Twist twist\n".into(),
+                log_time_ns: 30,
+                publish_time_ns: None,
+                sequence: 3,
+                payload: encode_twist_stamped(&TwistStampedMsg {
+                    header: header.clone(),
+                    twist: TwistMsg {
+                        linear: [0.3, 0.0, 0.0],
+                        angular: [0.0, 0.0, 0.1],
+                    },
+                })
+                .expect("twist stamped"),
+            },
+            OutgoingMessage {
+                topic: "/arm".into(),
+                schema_name: "trajectory_msgs/JointTrajectory".into(),
+                schema_encoding: "ros2msg".into(),
+                schema_text: "std_msgs/msg/Header header\nstring[] joint_names\ntrajectory_msgs/msg/JointTrajectoryPoint[] points\n".into(),
+                log_time_ns: 40,
+                publish_time_ns: None,
+                sequence: 4,
+                payload: encode_joint_trajectory(&JointTrajectoryMsg {
+                    header: header.clone(),
+                    joint_names: vec!["j1".into()],
+                    points: vec![JointTrajectoryPointMsg {
+                        positions: vec![0.5],
+                        velocities: vec![],
+                        accelerations: vec![],
+                        effort: vec![],
+                        time_from_start_sec: 1,
+                        time_from_start_nanosec: 0,
+                    }],
+                })
+                .expect("trajectory"),
+            },
+            OutgoingMessage {
+                topic: "/tf".into(),
+                schema_name: "tf2_msgs/TFMessage".into(),
+                schema_encoding: "ros2msg".into(),
+                schema_text: "geometry_msgs/msg/TransformStamped[] transforms\n".into(),
+                log_time_ns: 50,
+                publish_time_ns: None,
+                sequence: 5,
+                payload: encode_tf_message(&TfMessage {
+                    transforms: vec![TransformStampedMsg {
+                        header,
+                        child_frame_id: "tool".into(),
+                        transform: TransformMsg {
+                            translation: [0.1, 0.0, 0.2],
+                            rotation_xyzw: [0.0, 0.0, 0.0, 1.0],
+                        },
+                    }],
+                })
+                .expect("tf"),
+            },
+        ];
+        let bytes = write_bag(&messages, BagCompression::Zstd, true, Some(1024)).expect("write");
+        let topics = messages
+            .iter()
+            .map(|message| message.topic.clone())
+            .collect();
+        let read = read_bytes(&bytes, &topics).expect("read");
+        assert!(
+            read.inspection
+                .channels
+                .iter()
+                .all(|channel| channel.support.status == "decodable"),
+            "{:?}",
+            read.inspection.channels
+        );
+        assert!(
+            read.decoded.decode_issues.is_empty(),
+            "{:?}",
+            read.decoded.decode_issues
+        );
+        assert_eq!(read.decoded.wrenches.len(), 1);
+        assert_eq!(read.decoded.wrenches[0].force, [1.0, 0.0, 0.0]);
+        assert_eq!(read.decoded.wrenches[0].torque, [0.0, 2.0, 0.0]);
+        assert_eq!(read.decoded.wrenches[0].time.frame_id, "tool");
+        assert_eq!(read.decoded.wrenches[0].time.log_time_ns, 10);
+        assert_eq!(read.decoded.wrenches[0].time.publish_time_ns, 80);
+        assert_eq!(read.decoded.wrenches[0].time.header_ns, Some(3_000_000_004));
+        assert_eq!(read.decoded.twists.len(), 2);
+        assert!(!read.decoded.twists[0].stamped);
+        assert_eq!(read.decoded.twists[0].linear, [0.3, 0.0, 0.0]);
+        assert_eq!(read.decoded.twists[0].time.log_time_ns, 20);
+        assert_eq!(read.decoded.twists[0].time.publish_time_ns, 20);
+        assert_eq!(read.decoded.twists[0].time.header_ns, None);
+        assert!(read.decoded.twists[1].stamped);
+        assert_eq!(read.decoded.twists[1].time.frame_id, "base");
+        assert_eq!(read.decoded.twists[1].time.header_ns, Some(3_000_000_004));
+        assert_eq!(read.decoded.trajectories.len(), 1);
+        assert_eq!(read.decoded.trajectories[0].joint_names, vec!["j1".to_string()]);
+        assert_eq!(
+            read.decoded.trajectories[0].points[0].time_from_start_ns,
+            Some(1_000_000_000)
+        );
+        assert_eq!(
+            read.decoded.trajectories[0].time.header_ns,
+            Some(3_000_000_004)
+        );
+        assert_eq!(read.decoded.transforms.len(), 1);
+        assert_eq!(read.decoded.transforms[0].child_frame_id, "tool");
+        assert_eq!(read.decoded.transforms[0].translation, [0.1, 0.0, 0.2]);
+        assert_eq!(read.decoded.transforms[0].time.log_time_ns, 50);
+        assert_eq!(read.decoded.transforms[0].time.header_ns, Some(3_000_000_004));
     }
 
     #[test]
