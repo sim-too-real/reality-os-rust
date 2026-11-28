@@ -175,7 +175,8 @@ fn cmd_batch(args: &[String]) -> Result<u8, String> {
     if recordings.is_empty() {
         return Err(format!("no .mcap files in {dataset}"));
     }
-    let exe = std::env::current_exe().map_err(|err| format!("cannot find this executable: {err}"))?;
+    let exe =
+        std::env::current_exe().map_err(|err| format!("cannot find this executable: {err}"))?;
     let started = Instant::now();
     let mut rows = Vec::new();
     let mut exit_code = 0u8;
@@ -186,7 +187,11 @@ fn cmd_batch(args: &[String]) -> Result<u8, String> {
             .unwrap_or("recording");
         let child_dir = out.as_ref().map(|dir| Path::new(dir).join(name));
         let mut command = std::process::Command::new(&exe);
-        command.arg("check").arg(recording).arg("--config").arg(&config_path);
+        command
+            .arg("check")
+            .arg(recording)
+            .arg("--config")
+            .arg(&config_path);
         if strict {
             command.arg("--strict");
         }
@@ -396,7 +401,10 @@ fn render_batch_markdown(body: &serde_json::Value) -> String {
     text.push_str("| File bytes | Exit | Class | Decoded | Wall ms | Working set | Suitability |\n|---|---|---|---|---|---|---|\n");
     if let Some(rows) = body.get("recordings").and_then(|value| value.as_array()) {
         for row in rows {
-            let path = row.get("path").and_then(|value| value.as_str()).unwrap_or("");
+            let path = row
+                .get("path")
+                .and_then(|value| value.as_str())
+                .unwrap_or("");
             let verdict = row
                 .get("suitability")
                 .and_then(|value| value.get("verdict"))
@@ -405,19 +413,34 @@ fn render_batch_markdown(body: &serde_json::Value) -> String {
             text.push_str(&format!(
                 "| `{}` {} | {} | {} | {} | {} | {} | {} |\n",
                 path,
-                row.get("file_bytes").and_then(|value| value.as_u64()).unwrap_or(0),
-                row.get("exit_code").and_then(|value| value.as_u64()).unwrap_or(0),
-                row.get("exit_class").and_then(|value| value.as_str()).unwrap_or("-"),
-                row.get("messages_decoded").and_then(|value| value.as_u64()).unwrap_or(0),
-                row.get("wall_ms").and_then(|value| value.as_u64()).unwrap_or(0),
-                row.get("peak_working_set_bytes").and_then(|value| value.as_u64()).map(|value| value.to_string()).unwrap_or_else(|| "-".into()),
+                row.get("file_bytes")
+                    .and_then(|value| value.as_u64())
+                    .unwrap_or(0),
+                row.get("exit_code")
+                    .and_then(|value| value.as_u64())
+                    .unwrap_or(0),
+                row.get("exit_class")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or("-"),
+                row.get("messages_decoded")
+                    .and_then(|value| value.as_u64())
+                    .unwrap_or(0),
+                row.get("wall_ms")
+                    .and_then(|value| value.as_u64())
+                    .unwrap_or(0),
+                row.get("peak_working_set_bytes")
+                    .and_then(|value| value.as_u64())
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(|| "-".into()),
                 verdict,
             ));
         }
     }
     text.push_str(&format!(
         "\nReproduction: `{}`\n",
-        body.get("reproduction").and_then(|value| value.as_str()).unwrap_or("")
+        body.get("reproduction")
+            .and_then(|value| value.as_str())
+            .unwrap_or("")
     ));
     text
 }
@@ -462,7 +485,8 @@ fn cmd_adapt_state_rows(args: &[String]) -> Result<(), String> {
     let bytes = fs::read(&rows_path).map_err(|err| format!("cannot read {rows_path}: {err}"))?;
     let value: serde_json::Value =
         serde_json::from_slice(&bytes).map_err(|err| format!("rows json: {err}"))?;
-    if value.get("schema").and_then(|item| item.as_str()) != Some("realityos.resampled_state_rows/v1")
+    if value.get("schema").and_then(|item| item.as_str())
+        != Some("realityos.resampled_state_rows/v1")
     {
         return Err("rows schema must be realityos.resampled_state_rows/v1".into());
     }
@@ -592,7 +616,8 @@ fn cmd_bench_scale(args: &[String]) -> Result<u8, String> {
 }
 
 fn bench_scale_each_size_in_its_own_process(out: &str) -> Result<u8, String> {
-    let exe = std::env::current_exe().map_err(|err| format!("cannot find this executable: {err}"))?;
+    let exe =
+        std::env::current_exe().map_err(|err| format!("cannot find this executable: {err}"))?;
     let mut rows = Vec::new();
     for messages in [1_000u32, 10_000, 100_000] {
         let output = std::process::Command::new(&exe)

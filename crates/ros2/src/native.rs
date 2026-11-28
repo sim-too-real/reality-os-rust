@@ -1066,14 +1066,16 @@ fn observe_header_clock(
     header: &MessageHeader,
     data: &[u8],
 ) {
-    let entry = clocks.entry(header.channel_id).or_insert_with(|| HeaderClockAcc {
-        topic: channel.topic.clone(),
-        schema_name: channel.schema_name.clone(),
-        frame_id: String::new(),
-        mixed_frame: false,
-        offsets: Vec::new(),
-        unreadable: 0,
-    });
+    let entry = clocks
+        .entry(header.channel_id)
+        .or_insert_with(|| HeaderClockAcc {
+            topic: channel.topic.clone(),
+            schema_name: channel.schema_name.clone(),
+            frame_id: String::new(),
+            mixed_frame: false,
+            offsets: Vec::new(),
+            unreadable: 0,
+        });
     let Ok(parsed) = decode_leading_header(data) else {
         entry.unreadable += 1;
         return;
@@ -1774,7 +1776,10 @@ string frame_id
         assert_eq!(read.decoded.twists[1].time.frame_id, "base");
         assert_eq!(read.decoded.twists[1].time.header_ns, Some(3_000_000_004));
         assert_eq!(read.decoded.trajectories.len(), 1);
-        assert_eq!(read.decoded.trajectories[0].joint_names, vec!["j1".to_string()]);
+        assert_eq!(
+            read.decoded.trajectories[0].joint_names,
+            vec!["j1".to_string()]
+        );
         assert_eq!(
             read.decoded.trajectories[0].points[0].time_from_start_ns,
             Some(1_000_000_000)
@@ -1787,7 +1792,10 @@ string frame_id
         assert_eq!(read.decoded.transforms[0].child_frame_id, "tool");
         assert_eq!(read.decoded.transforms[0].translation, [0.1, 0.0, 0.2]);
         assert_eq!(read.decoded.transforms[0].time.log_time_ns, 50);
-        assert_eq!(read.decoded.transforms[0].time.header_ns, Some(3_000_000_004));
+        assert_eq!(
+            read.decoded.transforms[0].time.header_ns,
+            Some(3_000_000_004)
+        );
     }
 
     #[test]
@@ -1804,8 +1812,7 @@ string frame_id
 
     #[test]
     fn compressed_image_header_is_compared_with_log_time_without_decoding_the_image() {
-        let mut payload =
-            crate::cdr_msgs::encode_leading_header(3, 4, "cam").expect("header");
+        let mut payload = crate::cdr_msgs::encode_leading_header(3, 4, "cam").expect("header");
         payload.extend_from_slice(&[9u8; 32]);
         let camera = OutgoingMessage {
             topic: "/cam/image/compressed".into(),

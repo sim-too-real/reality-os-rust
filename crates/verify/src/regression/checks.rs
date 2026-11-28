@@ -216,10 +216,11 @@ fn integrity(config: &Config, inspection: &Inspection, decoded: &DecodedRecordin
             _ => None,
         };
         if let Some(stamp) = stamp {
-            series
-                .entry(sample.topic.clone())
-                .or_default()
-                .push((stamp, sample.sequence, sample.log_time_ns));
+            series.entry(sample.topic.clone()).or_default().push((
+                stamp,
+                sample.sequence,
+                sample.log_time_ns,
+            ));
         } else {
             *untimed_clock.entry(sample.topic.clone()).or_default() += 1;
         }
@@ -421,11 +422,9 @@ fn integrity(config: &Config, inspection: &Inspection, decoded: &DecodedRecordin
                 note_clock_skew(&mut skew, &sample.time, bound);
             }
             if skew.missing_header > 0 {
-                check.observations.push(obs(
-                    "clock",
-                    "header_absent",
-                    json!(skew.missing_header),
-                ));
+                check
+                    .observations
+                    .push(obs("clock", "header_absent", json!(skew.missing_header)));
                 check.limitations.push(
                     "Samples with no header stamp were not compared with log time. Their absence is not a clock difference.".into(),
                 );
@@ -787,7 +786,8 @@ fn motion(config: &Config, decoded: &DecodedRecording) -> CheckReport {
         check.limitations.push(
             "A non-finite twist component is not a measured speed. The bound was not applied to the other samples. This is not a requirement violation.".into(),
         );
-        let reason = "a twist sample has a non-finite component, so the speed bound was not applied";
+        let reason =
+            "a twist sample has a non-finite component, so the speed bound was not applied";
         if check.applicability == "inconclusive" && !check.applicability_reason.is_empty() {
             let prior = check.applicability_reason.clone();
             check.applicability_reason = format!("{prior}; {reason}");
@@ -843,7 +843,11 @@ fn motion(config: &Config, decoded: &DecodedRecording) -> CheckReport {
     check
 }
 
-fn apply_twists(check: &mut CheckReport, config: &Config, decoded: &DecodedRecording) -> (bool, bool) {
+fn apply_twists(
+    check: &mut CheckReport,
+    config: &Config,
+    decoded: &DecodedRecording,
+) -> (bool, bool) {
     let mut limited = BTreeSet::new();
     let mut missing = false;
     let mut nonfinite_twist = false;
@@ -1424,10 +1428,10 @@ fn absorb_header(rows: &mut BTreeMap<String, HeaderLog>, topic: &str, time: &Sam
     let Ok(log) = i64::try_from(time.log_time_ns) else {
         return;
     };
-        let signed = header.saturating_sub(log);
-        row.deltas.push(signed);
-        let abs = signed.unsigned_abs();
-        if row.log_time.is_none() || abs > row.max_abs {
+    let signed = header.saturating_sub(log);
+    row.deltas.push(signed);
+    let abs = signed.unsigned_abs();
+    if row.log_time.is_none() || abs > row.max_abs {
         row.max_abs = abs;
         row.signed = signed;
         row.log_time = Some(log);
@@ -1518,13 +1522,13 @@ fn note_recorded_strings(check: &mut CheckReport, config: &Config, decoded: &Dec
     check.limitations.push(
         "A std_msgs/String payload is recorded text. It is not read as a unit, a frame, a joint name, or a command id. A command-id topic still uses the separate CommandLedger rule.".into(),
     );
-    let command_topic = config
-        .command_ids
-        .as_ref()
-        .map(|ids| ids.topic.as_str());
+    let command_topic = config.command_ids.as_ref().map(|ids| ids.topic.as_str());
     let mut topics: BTreeMap<&str, Vec<&realityos_ros2::native::StringSample>> = BTreeMap::new();
     for sample in &decoded.strings {
-        topics.entry(sample.topic.as_str()).or_default().push(sample);
+        topics
+            .entry(sample.topic.as_str())
+            .or_default()
+            .push(sample);
     }
     for (topic, samples) in topics {
         let first = &samples[0].data;
@@ -1679,10 +1683,12 @@ fn tracking(
         return Some("positioned samples on the command or observation topic have no usable time on the configured clock, so residuals were not computed");
     }
     if config.clock.domain == "header_stamp" || config.clock.domain == "publish_time" {
-        let command_median = median_clock_minus_log(decoded, &link.command_topic, &config.clock.domain);
+        let command_median =
+            median_clock_minus_log(decoded, &link.command_topic, &config.clock.domain);
         let observation_median =
             median_clock_minus_log(decoded, &link.observation_topic, &config.clock.domain);
-        if let (Some(command_median), Some(observation_median)) = (command_median, observation_median)
+        if let (Some(command_median), Some(observation_median)) =
+            (command_median, observation_median)
         {
             let difference = command_median - observation_median;
             if difference.abs() > window as f64 {
@@ -1747,7 +1753,9 @@ fn tracking(
             continue;
         };
         if command_series.iter().any(|(_, value)| !value.is_finite())
-            || observation_series.iter().any(|(_, value)| !value.is_finite())
+            || observation_series
+                .iter()
+                .any(|(_, value)| !value.is_finite())
         {
             nonfinite_tracking = true;
             check.observations.push(obs(
@@ -1840,9 +1848,9 @@ fn tracking(
     }
     for (subject, peak_time) in &tracked {
         let joint_name = subject.rsplit('/').next().unwrap_or(subject);
-        let same_joint = saturated.iter().any(|item| {
-            item.rsplit('/').next().unwrap_or(item.as_str()) == joint_name
-        });
+        let same_joint = saturated
+            .iter()
+            .any(|item| item.rsplit('/').next().unwrap_or(item.as_str()) == joint_name);
         if same_joint {
             check.findings.push(Finding {
                 kind: "suspected_cause".into(),
@@ -2671,7 +2679,9 @@ fn apply_pose_limit(
         check.observations.push(obs(
             &subject,
             "nonfinite_pose_samples",
-            json!("a pose component is not finite, so the bound was not applied to the other samples"),
+            json!(
+                "a pose component is not finite, so the bound was not applied to the other samples"
+            ),
         ));
         if !check
             .limitations
@@ -2787,11 +2797,9 @@ fn command(config: &Config, decoded: &DecodedRecording) -> CheckReport {
         }
         if missing > 0 {
             missing_time = true;
-            check.observations.push(obs(
-                &sample.topic,
-                "time_from_start_absent",
-                json!(missing),
-            ));
+            check
+                .observations
+                .push(obs(&sample.topic, "time_from_start_absent", json!(missing)));
         }
         if !sample.points.is_empty() && missing == sample.points.len() as u64 {
             check.observations.push(obs(
@@ -2842,9 +2850,10 @@ fn command(config: &Config, decoded: &DecodedRecording) -> CheckReport {
                 check
                     .observations
                     .push(obs(&ids.topic, "command_ids", json!(0)));
-            } else if ordered.iter().any(|sample| {
-                i64::try_from(string_clock_ns(sample, &config.clock.domain)).is_err()
-            }) {
+            } else if ordered
+                .iter()
+                .any(|sample| i64::try_from(string_clock_ns(sample, &config.clock.domain)).is_err())
+            {
                 check.observations.push(obs(
                     &ids.topic,
                     "command_ids",
@@ -2868,8 +2877,7 @@ fn command(config: &Config, decoded: &DecodedRecording) -> CheckReport {
                         "{} command id(s) are repeated. CommandLedger::check reports this as replayed command_id. A repeated id is a ledger conflict, not a confirmed hostile replay.",
                         hits.len()
                     );
-                    let evidence_ids: Vec<&str> =
-                        hits.iter().map(|(id, _)| id.as_str()).collect();
+                    let evidence_ids: Vec<&str> = hits.iter().map(|(id, _)| id.as_str()).collect();
                     let repeated_at = hits.first().map(|(_, time)| *time);
                     let finding = if ids.duplicate_is_requirement {
                         violation(
@@ -2928,8 +2936,7 @@ fn command(config: &Config, decoded: &DecodedRecording) -> CheckReport {
             "trajectory points with time_from_start were ordered. Command ids have no header stamp, so they were not ordered on the configured clock."
                 .into()
         } else {
-            "configured command records were checked for sequence and command-id consistency"
-                .into()
+            "configured command records were checked for sequence and command-id consistency".into()
         };
     } else if config.command_ids.is_some() && !command_id_clock {
         check.applicability = "inconclusive".into();
@@ -3824,11 +3831,13 @@ fn dataset_suitability(
         ],
         "Suitability is relative to the named use. It is not a universal quality score. An all-zero field is not a sensor fault without applicable semantics. A header-log difference is not proven latency. Recorder time on an unread camera payload is not a capture timestamp.",
     );
-    check.threshold_source = "dataset_use in the config; no numeric quality score is computed".into();
+    check.threshold_source =
+        "dataset_use in the config; no numeric quality score is computed".into();
     check.limitations.extend([
         "The source recording is not deleted or modified.".into(),
         "This is not an industrial functional-safety conclusion.".into(),
-        "Unusual or imperfect episodes stay in the report when they are useful for evaluation.".into(),
+        "Unusual or imperfect episodes stay in the report when they are useful for evaluation."
+            .into(),
     ]);
     let mut rank = 0u8;
     let mut reasons: Vec<String> = Vec::new();
@@ -3842,7 +3851,8 @@ fn dataset_suitability(
     {
         bump(&mut rank, 3);
         reasons.push(
-            "no required topic or evidence was named, so the episode was not called suitable".into(),
+            "no required topic or evidence was named, so the episode was not called suitable"
+                .into(),
         );
     }
     for topic in &config.dataset_use.required_topics {
@@ -3886,18 +3896,18 @@ fn dataset_suitability(
     for token in &config.dataset_use.required_evidence {
         match token.as_str() {
             "joint_position" => {
-                let finite = joint_samples.iter().any(|sample| {
-                    sample.position.iter().any(|value| value.is_finite())
-                });
+                let finite = joint_samples
+                    .iter()
+                    .any(|sample| sample.position.iter().any(|value| value.is_finite()));
                 if !finite {
                     bump(&mut rank, 3);
-                    reasons.push(
-                        "no finite joint position was decoded for the named use".into(),
-                    );
+                    reasons.push("no finite joint position was decoded for the named use".into());
                 }
             }
             "joint_velocity" => judge_velocity(config, &joint_samples, &mut rank, &mut reasons),
-            "joint_effort" => judge_effort_evidence(config, &joint_samples, &mut rank, &mut reasons),
+            "joint_effort" => {
+                judge_effort_evidence(config, &joint_samples, &mut rank, &mut reasons)
+            }
             "wrench" => {
                 if decoded.wrenches.is_empty() {
                     bump(&mut rank, 3);
@@ -3984,10 +3994,8 @@ fn dataset_suitability(
         }
         _ => {
             check.applicability = "applicable".into();
-            check.applicability_reason = format!(
-                "{verdict} for {}",
-                config.dataset_use.intended_use
-            );
+            check.applicability_reason =
+                format!("{verdict} for {}", config.dataset_use.intended_use);
         }
     }
     check
@@ -4072,9 +4080,10 @@ fn judge_effort_evidence(
             *rank = next;
         }
     };
-    let semantics_known = config.joints.iter().any(|joint| {
-        joint.effort_semantics == "torque" || joint.effort_semantics == "force"
-    });
+    let semantics_known = config
+        .joints
+        .iter()
+        .any(|joint| joint.effort_semantics == "torque" || joint.effort_semantics == "force");
     if !semantics_known {
         bump(rank, 3);
         reasons.push(
@@ -4110,11 +4119,7 @@ fn judge_effort_evidence(
     }
 }
 
-fn judge_header_relationship(
-    decoded: &DecodedRecording,
-    rank: &mut u8,
-    reasons: &mut Vec<String>,
-) {
+fn judge_header_relationship(decoded: &DecodedRecording, rank: &mut u8, reasons: &mut Vec<String>) {
     let bump = |rank: &mut u8, next: u8| {
         if next > *rank {
             *rank = next;
@@ -4144,7 +4149,8 @@ fn judge_header_relationship(
     }
     if by_topic.is_empty() {
         bump(rank, 3);
-        reasons.push("no header stamps were decoded, so clock relationship was not assessed".into());
+        reasons
+            .push("no header stamps were decoded, so clock relationship was not assessed".into());
         return;
     }
     for (topic, deltas) in &mut by_topic {
@@ -4470,7 +4476,8 @@ mod tests {
             ],
             ..DecodedRecording::default()
         };
-        let inspection = inspection(&[("/joint_states", "sensor_msgs/msg/JointState", "decodable")]);
+        let inspection =
+            inspection(&[("/joint_states", "sensor_msgs/msg/JointState", "decodable")]);
         let on_log = integrity(&config(), &inspection, &decoded);
         assert!(on_log
             .findings
@@ -4627,11 +4634,14 @@ mod tests {
             .expect("stale header");
         assert_eq!(stale.kind, "anomaly");
         assert_eq!(stale.timestamp_ns, Some(5_000_000));
-        assert!(stale.summary.contains("not a proven dropped sensor message"));
+        assert!(stale
+            .summary
+            .contains("not a proven dropped sensor message"));
         assert!(!stale.summary.contains("joint sample"));
-        assert!(report.observations.iter().any(|item| {
-            item.name == "header_absent" && item.value == json!(1)
-        }));
+        assert!(report
+            .observations
+            .iter()
+            .any(|item| { item.name == "header_absent" && item.value == json!(1) }));
     }
 
     #[test]
@@ -4677,7 +4687,8 @@ mod tests {
         assert!(report
             .observations
             .iter()
-            .all(|item| item.name != "estimated_accel_abs_max" && item.name != "estimated_jerk_abs_max"));
+            .all(|item| item.name != "estimated_accel_abs_max"
+                && item.name != "estimated_jerk_abs_max"));
         assert!(report.observations.iter().any(|item| {
             item.name == "derivative"
                 && item.value["reason"]
@@ -4696,10 +4707,11 @@ mod tests {
         cfg.numeric.jerk_abs_max = Some(1.0);
         let bounded = motion(&cfg, &decoded);
         assert_eq!(bounded.applicability, "inconclusive");
+        assert!(bounded.applicability_reason.contains("not evaluated"));
         assert!(bounded
-            .applicability_reason
-            .contains("not evaluated"));
-        assert!(bounded.findings.iter().all(|item| !item.summary.contains("jerk")));
+            .findings
+            .iter()
+            .all(|item| !item.summary.contains("jerk")));
     }
 
     #[test]
@@ -4758,10 +4770,13 @@ mod tests {
             .limitations
             .iter()
             .any(|item| item.contains("not a zero residual")));
-        assert!(report
-            .findings
-            .iter()
-            .all(|item| item.kind != "requirement_violation" || !item.summary.contains("residual")));
+        assert!(
+            report
+                .findings
+                .iter()
+                .all(|item| item.kind != "requirement_violation"
+                    || !item.summary.contains("residual"))
+        );
     }
 
     #[test]
@@ -5237,7 +5252,11 @@ mod tests {
         }));
         assert!(report.findings.is_empty());
         let mixed = DecodedRecording {
-            trajectories: vec![sample(vec![point(Some(0)), point(None), point(Some(5_000_000))])],
+            trajectories: vec![sample(vec![
+                point(Some(0)),
+                point(None),
+                point(Some(5_000_000)),
+            ])],
             ..DecodedRecording::default()
         };
         let partial = command(&cfg, &mixed);
@@ -5261,7 +5280,10 @@ mod tests {
             .iter()
             .any(|finding| finding.kind == "anomaly" && finding.summary.contains("earlier")));
         let mut configured = config();
-        configured.topics.joint_trajectory.push("/arm_controller/joint_trajectory".into());
+        configured
+            .topics
+            .joint_trajectory
+            .push("/arm_controller/joint_trajectory".into());
         let absent = command(&configured, &DecodedRecording::default());
         assert_eq!(absent.applicability, "inconclusive");
         assert!(absent
@@ -5485,7 +5507,12 @@ mod tests {
             .find(|item| item.name == "header_offset_vs_alignment")
             .expect("offset");
         assert_eq!(field.value["header_alignment"], "not used");
-        assert!(field.value["command_minus_observation_ns"].as_f64().unwrap() > 20_000_000.0);
+        assert!(
+            field.value["command_minus_observation_ns"]
+                .as_f64()
+                .unwrap()
+                > 20_000_000.0
+        );
         assert!(report
             .observations
             .iter()
@@ -5534,8 +5561,7 @@ mod tests {
             "not used"
         );
         let mut shifted = decoded.clone();
-        shifted.joints[1].time.publish_time_ns =
-            shifted.joints[1].time.log_time_ns + 724_000_000;
+        shifted.joints[1].time.publish_time_ns = shifted.joints[1].time.log_time_ns + 724_000_000;
         for sample in &mut shifted.joints {
             sample.time.header_ns = Some(sample.time.log_time_ns as i64);
         }
@@ -5641,7 +5667,10 @@ mod tests {
             .observations
             .iter()
             .any(|item| item.name == "nonfinite_motion_samples"));
-        assert!(!report.observations.iter().any(|item| item.name == "position_range"));
+        assert!(!report
+            .observations
+            .iter()
+            .any(|item| item.name == "position_range"));
         assert!(!report.findings.iter().any(|finding| {
             finding.kind == "requirement_violation" && finding.subject == "/joint_states/j1"
         }));
@@ -5809,7 +5838,11 @@ mod tests {
             .observations
             .iter()
             .any(|item| item.name == "command_ids"
-                && item.value.as_str().unwrap_or("").contains("no header stamp")));
+                && item
+                    .value
+                    .as_str()
+                    .unwrap_or("")
+                    .contains("no header stamp")));
     }
 
     #[test]
@@ -6276,9 +6309,7 @@ mod tests {
         cfg.topics.joint_state = vec!["/joint_states".into()];
         let joints = motion(&cfg, &DecodedRecording::default());
         assert_eq!(joints.applicability, "inconclusive");
-        assert!(joints
-            .applicability_reason
-            .contains("/joint_states"));
+        assert!(joints.applicability_reason.contains("/joint_states"));
         assert_eq!(
             crate::regression::exit_status(std::slice::from_ref(&joints), true),
             5
@@ -6287,9 +6318,7 @@ mod tests {
         cfg.topics.twist = vec!["/cmd_vel".into()];
         let twist = motion(&cfg, &DecodedRecording::default());
         assert_eq!(twist.applicability, "inconclusive");
-        assert!(twist
-            .applicability_reason
-            .contains("twist topic"));
+        assert!(twist.applicability_reason.contains("twist topic"));
         assert_eq!(
             crate::regression::exit_status(std::slice::from_ref(&twist), true),
             5
@@ -6357,7 +6386,8 @@ mod tests {
         assert!(separated
             .findings
             .iter()
-            .any(|finding| finding.kind == "requirement_violation" && finding.subject.ends_with("/j1")));
+            .any(|finding| finding.kind == "requirement_violation"
+                && finding.subject.ends_with("/j1")));
         assert!(!separated
             .findings
             .iter()
@@ -6379,7 +6409,9 @@ mod tests {
             .expect("suspected association");
         assert_eq!(cause.subject, "/joint_states/j1");
         assert_eq!(cause.timestamp_ns, Some(1000));
-        assert!(cause.summary.contains("not an independently confirmed cause"));
+        assert!(cause
+            .summary
+            .contains("not an independently confirmed cause"));
         assert!(!associated
             .findings
             .iter()
@@ -6423,9 +6455,10 @@ mod tests {
         let unnamed = end_effector_pose(&cfg, &decoded);
         assert!(unnamed.findings.is_empty());
         assert_eq!(unnamed.applicability, "applicable");
-        assert!(unnamed.observations.iter().any(|item| {
-            item.name == "frame_ids" && item.value == json!(["base"])
-        }));
+        assert!(unnamed
+            .observations
+            .iter()
+            .any(|item| { item.name == "frame_ids" && item.value == json!(["base"]) }));
         let mut empty_frame = pose_sample(0.1, 1.0);
         empty_frame.time.frame_id.clear();
         let empty_report = end_effector_pose(
@@ -6808,7 +6841,12 @@ mod tests {
         let mut cfg = config();
         cfg.clock.domain = "publish_time".into();
         cfg.topics.joint_state = vec!["/joint_states".into()];
-        let checks = run_checks(&cfg, &read.inspection, &read.decoded, std::path::Path::new("bag"));
+        let checks = run_checks(
+            &cfg,
+            &read.inspection,
+            &read.decoded,
+            std::path::Path::new("bag"),
+        );
         let motion = checks
             .iter()
             .find(|check| check.id == "actuator_motion")
@@ -6875,12 +6913,7 @@ mod tests {
         assert_eq!(check.observations[0].value["verdict"], "suitable");
         assert!(check.findings.is_empty());
         cfg.dataset_use.required_topics = vec!["/missing".into()];
-        let incompatible = run_checks(
-            &cfg,
-            &inspection,
-            &decoded,
-            std::path::Path::new("missing"),
-        );
+        let incompatible = run_checks(&cfg, &inspection, &decoded, std::path::Path::new("missing"));
         let rejected = incompatible
             .iter()
             .find(|item| item.id == "dataset_use")
@@ -6902,17 +6935,15 @@ mod tests {
             joints: vec![zero_velocity],
             ..DecodedRecording::default()
         };
-        let investigated = run_checks(
-            &cfg,
-            &inspection,
-            &decoded,
-            std::path::Path::new("camera"),
-        );
+        let investigated = run_checks(&cfg, &inspection, &decoded, std::path::Path::new("camera"));
         let open = investigated
             .iter()
             .find(|item| item.id == "dataset_use")
             .expect("open use");
-        assert_eq!(open.observations[0].value["verdict"], "insufficient_evidence");
+        assert_eq!(
+            open.observations[0].value["verdict"],
+            "insufficient_evidence"
+        );
         assert_eq!(open.applicability, "inconclusive");
         assert!(open.findings.is_empty());
         let text = open.observations[0].value["reasons"].to_string();
@@ -6944,7 +6975,8 @@ mod tests {
                 .into();
         claim.original_evidence_sha256 = file_hash;
         claim.original_evidence_path = evidence.display().to_string();
-        claim.evidence_sha256 = super::super::local_limit_import_sha256(&claim).expect("import hash");
+        claim.evidence_sha256 =
+            super::super::local_limit_import_sha256(&claim).expect("import hash");
         claim.applicable = false;
         let decoded = DecodedRecording {
             joints: vec![joint("/joint_states", 0, 1, 0.0, vec![3.0])],
@@ -6972,7 +7004,11 @@ mod tests {
         let untrusted = motion(&named, &decoded);
         assert!(untrusted.observations.iter().any(|item| {
             item.name == "effort_claim"
-                && item.value.as_str().unwrap_or("").contains("were not trusted")
+                && item
+                    .value
+                    .as_str()
+                    .unwrap_or("")
+                    .contains("were not trusted")
         }));
         let _ = std::fs::remove_dir_all(dir);
     }

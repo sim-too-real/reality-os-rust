@@ -697,7 +697,10 @@ pub fn compare_exit_status(report: &CompareReport, strict: bool) -> u8 {
             .any(|item| item.contains("inconclusive"))
             || report.observations.iter().any(|item| {
                 item.name == "comparison_withheld"
-                    && (item.value.get("baseline_applicability").and_then(|value| value.as_str())
+                    && (item
+                        .value
+                        .get("baseline_applicability")
+                        .and_then(|value| value.as_str())
                         == Some("unavailable")
                         || item
                             .value
@@ -728,9 +731,15 @@ fn exit_class(checks: &[CheckReport], strict: bool) -> String {
 fn comparison_was_inconclusive(observations: &[Observation]) -> bool {
     observations.iter().any(|item| {
         item.name == "comparison_withheld"
-            && (item.value.get("baseline_applicability").and_then(|value| value.as_str())
+            && (item
+                .value
+                .get("baseline_applicability")
+                .and_then(|value| value.as_str())
                 == Some("inconclusive")
-                || item.value.get("candidate_applicability").and_then(|value| value.as_str())
+                || item
+                    .value
+                    .get("candidate_applicability")
+                    .and_then(|value| value.as_str())
                     == Some("inconclusive"))
     })
 }
@@ -1129,10 +1138,7 @@ mod exit_tests {
         assert_eq!(exit_status(&[anomaly], true), 0);
         let suspected = check("applicable", vec![finding("suspected_cause")]);
         assert_eq!(exit_status(&[suspected], false), 0);
-        let violation = check(
-            "unavailable",
-            vec![finding("requirement_violation")],
-        );
+        let violation = check("unavailable", vec![finding("requirement_violation")]);
         assert_eq!(exit_status(&[violation], false), 3);
         let confirmed = check(
             "applicable",
@@ -1143,15 +1149,33 @@ mod exit_tests {
         assert_eq!(exit_status(&[unsupported.clone()], false), 0);
         assert_eq!(exit_status(&[unsupported], true), 5);
         assert_eq!(
-            compare_exit_status(&compare(vec![finding("requirement_violation")], vec!["numeric position comparison is inconclusive"]), true),
+            compare_exit_status(
+                &compare(
+                    vec![finding("requirement_violation")],
+                    vec!["numeric position comparison is inconclusive"]
+                ),
+                true
+            ),
             3
         );
         assert_eq!(
-            compare_exit_status(&compare(Vec::new(), vec!["numeric position comparison is inconclusive"]), true),
+            compare_exit_status(
+                &compare(
+                    Vec::new(),
+                    vec!["numeric position comparison is inconclusive"]
+                ),
+                true
+            ),
             5
         );
         assert_eq!(
-            compare_exit_status(&compare(Vec::new(), vec!["numeric position comparison is inconclusive"]), false),
+            compare_exit_status(
+                &compare(
+                    Vec::new(),
+                    vec!["numeric position comparison is inconclusive"]
+                ),
+                false
+            ),
             0
         );
     }
@@ -1265,7 +1289,10 @@ mod exit_tests {
         )];
         assert_eq!(exit_class(&violation, false), "requirement_violation");
         let done = vec![check("applicable", Vec::new())];
-        assert_eq!(exit_class(&done, false), "completed_no_requirement_violation");
+        assert_eq!(
+            exit_class(&done, false),
+            "completed_no_requirement_violation"
+        );
         let unconfigured = vec![
             check("unavailable", Vec::new()),
             check("applicable", Vec::new()),
