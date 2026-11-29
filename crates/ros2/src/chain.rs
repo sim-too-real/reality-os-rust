@@ -131,13 +131,24 @@ pub fn architecture_map() -> Vec<ConnectionLayer> {
             Layer::RealityOs,
             "Proposal only. Learned sources cannot hold governor_ack.",
         ),
+        ConnectionLayer::hole(
+            14,
+            "sto",
+            Layer::Fieldbus,
+            "STO / SS1 energy removal. Not claimed. No PREEMPT_RT evidence in this crate.",
+        ),
     ]
 }
 
+/// Hardware writes stay off while the robot, fieldbus, drive, or STO link is a hole.
 pub fn writable(layers: &[ConnectionLayer]) -> bool {
-    !layers
-        .iter()
-        .any(|l| matches!(l.index, 3..=9) && l.state != LinkState::Present)
+    ["metal_robot", "servo_drive", "fieldbus", "sto"]
+        .into_iter()
+        .all(|name| {
+            layers
+                .iter()
+                .any(|layer| layer.name == name && layer.state == LinkState::Present)
+        })
 }
 
 #[cfg(test)]
@@ -147,11 +158,16 @@ mod tests {
     #[test]
     fn map_has_no_silent_gaps() {
         let m = architecture_map();
-        assert_eq!(m.len(), 14);
+        assert_eq!(m.len(), 15);
         assert_eq!(m[0].state, LinkState::NamedHole);
         assert_eq!(m[2].state, LinkState::NamedHole);
+        assert_eq!(
+            m.iter().find(|layer| layer.name == "sto").map(|layer| layer.state),
+            Some(LinkState::NamedHole)
+        );
         assert!(m.iter().any(|l| l.name == "runtime_governor"));
-        // Software path 3–9 is present; metal/fieldbus remain holes.
+        assert!(!writable(&m));
+        // Software path 3–9 is present; metal, fieldbus, and STO remain holes.
         assert!(m
             .iter()
             .filter(|l| (3..=9).contains(&l.index))
