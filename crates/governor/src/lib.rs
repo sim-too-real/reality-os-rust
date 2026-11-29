@@ -100,81 +100,80 @@ mod tests {
             .any(|e| e == "incomplete_online_runtime_identity"));
     }
 
+    struct Cmd {
+        action: Vec<f64>,
+        cals: Vec<String>,
+    }
+
+    impl realityos_plant::ActuationCommand for Cmd {
+        fn command_id(&self) -> &str {
+            "c1"
+        }
+        fn sequence(&self) -> i64 {
+            1
+        }
+        fn issued_at_s(&self) -> f64 {
+            10.0
+        }
+        fn expires_at_s(&self) -> f64 {
+            1.0e9
+        }
+        fn allowed_action(&self) -> &[f64] {
+            &self.action
+        }
+        fn issuer_allowed_action(&self) -> &[f64] {
+            &self.action
+        }
+        fn certificate_status(&self) -> realityos_kernel::DecisionStatus {
+            realityos_kernel::DecisionStatus::Allow
+        }
+        fn issuer_certificate_status(&self) -> &str {
+            "allow"
+        }
+        fn issuer_physical_reason(&self) -> &str {
+            "ok"
+        }
+        fn release_hash(&self) -> &str {
+            "rel-sim-1"
+        }
+        fn as_built_hash(&self) -> &str {
+            ""
+        }
+        fn calibration_ids(&self) -> &[String] {
+            &self.cals
+        }
+        fn acknowledged(&self) -> bool {
+            true
+        }
+        fn sensor_snapshot_id(&self) -> &str {
+            ""
+        }
+        fn sensor_packet_hash(&self) -> &str {
+            ""
+        }
+        fn belief_snapshot_id(&self) -> &str {
+            ""
+        }
+        fn payload_hash(&self) -> &str {
+            ""
+        }
+        fn signature(&self) -> &str {
+            ""
+        }
+        fn signer(&self) -> &str {
+            ""
+        }
+        fn signing_scheme(&self) -> &str {
+            ""
+        }
+        fn actuator_ids(&self) -> &[String] {
+            &[]
+        }
+    }
+
     #[test]
     fn signed_design_limit_refuses_a_wider_torque_after_the_envelope_is_raised() {
-        use realityos_kernel::DecisionStatus;
-        use realityos_plant::{ActionParams, ActuationCommand};
-
-        struct Cmd {
-            action: Vec<f64>,
-            cals: Vec<String>,
-        }
-
-        impl ActuationCommand for Cmd {
-            fn command_id(&self) -> &str {
-                "c1"
-            }
-            fn sequence(&self) -> i64 {
-                1
-            }
-            fn issued_at_s(&self) -> f64 {
-                10.0
-            }
-            fn expires_at_s(&self) -> f64 {
-                1.0e9
-            }
-            fn allowed_action(&self) -> &[f64] {
-                &self.action
-            }
-            fn issuer_allowed_action(&self) -> &[f64] {
-                &self.action
-            }
-            fn certificate_status(&self) -> DecisionStatus {
-                DecisionStatus::Allow
-            }
-            fn issuer_certificate_status(&self) -> &str {
-                "allow"
-            }
-            fn issuer_physical_reason(&self) -> &str {
-                "ok"
-            }
-            fn release_hash(&self) -> &str {
-                "rel-sim-1"
-            }
-            fn as_built_hash(&self) -> &str {
-                ""
-            }
-            fn calibration_ids(&self) -> &[String] {
-                &self.cals
-            }
-            fn acknowledged(&self) -> bool {
-                true
-            }
-            fn sensor_snapshot_id(&self) -> &str {
-                ""
-            }
-            fn sensor_packet_hash(&self) -> &str {
-                ""
-            }
-            fn belief_snapshot_id(&self) -> &str {
-                ""
-            }
-            fn payload_hash(&self) -> &str {
-                ""
-            }
-            fn signature(&self) -> &str {
-                ""
-            }
-            fn signer(&self) -> &str {
-                ""
-            }
-            fn signing_scheme(&self) -> &str {
-                ""
-            }
-            fn actuator_ids(&self) -> &[String] {
-                &[]
-            }
-        }
+        use realityos_plant::ActionParams;
 
         let raw = r#"{"schema":"realityos.design-limit-claim/v1","source":"ed.local-limit-claim/v2:fixture","torque_nm":0.2,"speed_rad_s":null,"force_n":null,"thermal_time_constant_s":null,"contact_pressure_pa":null}"#;
         let claim: DesignLimitClaim = serde_json::from_str(raw).expect("claim");
@@ -235,6 +234,25 @@ mod tests {
         g.install_signed_driver_envelope(signed).expect("install");
         assert_eq!(g.envelope().unwrap().max_torque_nm, Some(0.2));
         assert_eq!(g.envelope().unwrap().max_action_abs, 10.0);
+        g.envelope_mut().unwrap().max_torque_nm = Some(9.0);
+        g.envelope_mut().unwrap().max_action_abs = 9.0;
+        let params = realityos_plant::ActionParams { values: Vec::new() };
+        let refused = g.write_driver(
+            &Cmd {
+                action: vec![0.5],
+                cals: vec!["SIM_CAL".into()],
+            },
+            &params,
+            10.0,
+        );
+        assert!(!refused.ok);
+        assert!(
+            refused
+                .violations
+                .iter()
+                .any(|item| item.starts_with("envelope_action_exceeds_max_abs")),
+            "{refused:?}"
+        );
     }
 
     #[test]
