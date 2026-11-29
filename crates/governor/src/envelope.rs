@@ -144,6 +144,16 @@ pub struct SignedDesignLimits {
     pub signature_hex: String,
 }
 
+/// The driver envelope produced from a design-limit claim, plus the process HMAC
+/// over both. The key is not an HSM.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignedDriverEnvelopePack {
+    pub claim: DesignLimitClaim,
+    pub pack: DriverEnvelopePack,
+    pub signature_hex: String,
+}
+
 pub fn sign_design_limits(
     claim: &DesignLimitClaim,
     key: &[u8],
@@ -205,6 +215,71 @@ pub fn design_limit_action_violations(claim: &DesignLimitClaim, action: &[f64]) 
 /// Verify the process HMAC and tighten torque and force. A looser claim does not
 /// raise an existing cap. `max_action_abs` is left alone because it may be in
 /// another unit.
+pub fn sign_driver_envelope_from_claim(
+    claim: &DesignLimitClaim,
+    key: &[u8],
+) -> Result<SignedDriverEnvelopePack, String> {
+    validate_design_limits(claim)?;
+    if key.len() < 32 {
+        return Err("design_limit_signing_key_too_short".into());
+    }
+    let pack = pack_from_claim(claim)?;
+    if pack.max_torque_nm != claim.torque_nm || pack.max_force_n != claim.force_n {
+        return Err("driver_envelope_does_not_match_claim".into());
+    }
+    let signature_hex = hmac_hex(&canonical_signed_pack(claim, &pack)?, key)?;
+    Ok(SignedDriverEnvelopePack {
+        claim: claim.clone(),
+        pack,
+        signature_hex,
+    })
+}
+
+pub fn signed_pack_from_design_limit_json(
+    text: &str,
+    key: &[u8],
+) -> Result<SignedDriverEnvelopePack, String> {
+    let claim: DesignLimitClaim = serde_json::from_str(text)
+        .map_err(|error| format!("driver_envelope_claim_decode:{error}"))?;
+    sign_driver_envelope_from_claim(&claim, key)
+}
+
+pub fn verify_signed_driver_envelope(
+    signed: &SignedDriverEnvelopePack,
+    key: &[u8],
+) -> Result<(), String> {
+    validate_design_limits(&signed.claim)?;
+    if key.len() < 32 {
+        return Err("design_limit_signing_key_too_short".into());
+    }
+    if signed.pack.max_torque_nm != signed.claim.torque_nm
+        || signed.pack.max_force_n != signed.claim.force_n
+    {
+        return Err("driver_envelope_does_not_match_claim".into());
+    }
+    let expected = hmac_hex(&canonical_signed_pack(&signed.claim, &signed.pack)?, key)?;
+    let mut diff = if expected.len() == signed.signature_hex.len() {
+        0u8
+    } else {
+        1
+    };
+    for (left, right) in expected.bytes().zip(signed.signature_hex.bytes()) {
+        diff |= left ^ right;
+    }
+    if diff != 0 {
+        return Err("driver_envelope_signature_mismatch".into());
+    }
+    Ok(())
+}
+
+fn canonical_signed_pack(claim: &DesignLimitClaim, pack: &DriverEnvelopePack) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(&serde_json::json!({
+        "claim": claim,
+        "pack": pack,
+    }))
+    .map_err(|error| format!("driver_envelope_encode:{error}"))
+}
+
 pub fn envelope_from_signed_design_limits(
     envelope: Option<&DriverEnvelopePack>,
     signed: &SignedDesignLimits,
@@ -214,7 +289,7 @@ pub fn envelope_from_signed_design_limits(
     apply_claim_to_envelope(envelope, &signed.claim)
 }
 
-fn apply_claim_to_envelope(
+pub(crate) fn apply_claim_to_envelope(
     envelope: Option<&DriverEnvelopePack>,
     claim: &DesignLimitClaim,
 ) -> Result<DriverEnvelopePack, String> {
@@ -368,6 +443,28 @@ mod tests {
             )
             .unwrap_err(),
             "design_limit_signing_key_too_short"
+        );
+    }
+
+    #[test]
+    fn a_signed_driver_envelope_rejects_a_changed_torque() {
+        let raw = r#"{"schema":"realityos.design-limit-claim/v1","source":"ed.local-limit-claim/v2:fixture","torque_nm":0.2,"speed_rad_s":null,"force_n":null,"thermal_time_constant_s":null,"contact_pressure_pa":null}"#;
+        let key = b"test-signing-key-32bytes-minimum!!";
+        let signed = signed_pack_from_design_limit_json(raw, key).expect("sign pack");
+        assert_eq!(signed.pack.max_torque_nm, Some(0.2));
+        assert_eq!(signed.pack.source, "ed.local-limit-claim/v2:fixture");
+        verify_signed_driver_envelope(&signed, key).expect("verify pack");
+        let mut tampered = signed.clone();
+        tampered.pack.max_torque_nm = Some(9.0);
+        assert_eq!(
+            verify_signed_driver_envelope(&tampered, key).unwrap_err(),
+            "driver_envelope_does_not_match_claim"
+        );
+        tampered.pack.max_torque_nm = Some(0.2);
+        tampered.pack.max_action_abs = 9.0;
+        assert_eq!(
+            verify_signed_driver_envelope(&tampered, key).unwrap_err(),
+            "driver_envelope_signature_mismatch"
         );
     }
 

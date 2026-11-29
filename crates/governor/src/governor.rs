@@ -101,6 +101,7 @@ pub struct RuntimeGovernor<P: Plant, R: Rail = Simulation> {
     config: GovernorConfig,
     envelope: Option<DriverEnvelopePack>,
     design_limits: Option<crate::envelope::SignedDesignLimits>,
+    signed_driver_envelope: Option<crate::envelope::SignedDriverEnvelopePack>,
     last_heartbeat_s: f64,
     last_sensor_s: f64,
     last_now_s: f64,
@@ -174,6 +175,7 @@ impl<P: Plant, R: Rail> RuntimeGovernor<P, R> {
             config,
             envelope: None,
             design_limits: None,
+            signed_driver_envelope: None,
             last_heartbeat_s: 0.0,
             last_sensor_s: 0.0,
             last_now_s: 0.0,
@@ -575,6 +577,23 @@ impl<P: Plant, R: Rail> RuntimeGovernor<P, R> {
         Ok(())
     }
 
+    /// Install a driver envelope signed from a design-limit claim. The pack's
+    /// torque and force stay the claim values. A later wider envelope does not
+    /// replace this signature.
+    pub fn install_signed_driver_envelope(
+        &mut self,
+        signed: crate::envelope::SignedDriverEnvelopePack,
+    ) -> Result<(), String> {
+        let Some(key) = self.signing_key.as_deref() else {
+            return Err("design_limit_signing_key_missing".into());
+        };
+        crate::envelope::verify_signed_driver_envelope(&signed, key)?;
+        let envelope = crate::envelope::apply_claim_to_envelope(self.envelope.as_ref(), &signed.claim)?;
+        self.envelope = Some(envelope);
+        self.signed_driver_envelope = Some(signed);
+        Ok(())
+    }
+
     fn write_driver_inner(
         &mut self,
         command: &dyn ActuationCommand,
@@ -642,6 +661,19 @@ impl<P: Plant, R: Rail> RuntimeGovernor<P, R> {
                 &signed.claim,
                 command.allowed_action(),
             ));
+        }
+        if let Some(signed) = &self.signed_driver_envelope {
+            match self.signing_key.as_deref() {
+                None => pre.push("driver_envelope_signing_key_missing".into()),
+                Some(key) => {
+                    if let Err(error) = crate::envelope::verify_signed_driver_envelope(signed, key)
+                    {
+                        pre.push(error);
+                    } else {
+                        pre.extend(signed.pack.check_action(command.allowed_action()));
+                    }
+                }
+            }
         }
         if !pre.is_empty() {
             if pre

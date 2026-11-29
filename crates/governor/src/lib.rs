@@ -15,8 +15,9 @@ pub mod trace;
 
 pub use envelope::{
     design_limit_action_violations, envelope_from_signed_design_limits, per_joint_clip,
-    sign_design_limits, verify_design_limits, DesignLimitClaim, DriverEnvelopePack,
-    SignedDesignLimits, DESIGN_LIMIT_CLAIM_SCHEMA,
+    sign_design_limits, sign_driver_envelope_from_claim, signed_pack_from_design_limit_json,
+    verify_design_limits, verify_signed_driver_envelope, DesignLimitClaim, DriverEnvelopePack,
+    SignedDesignLimits, SignedDriverEnvelopePack, DESIGN_LIMIT_CLAIM_SCHEMA,
 };
 pub use gate::{admit_from_parts, GovernorGateRequest, GovernorGateVerdict};
 pub use governor::{GovernorConfig, OnlineInitError, OnlineWrite, RuntimeGovernor};
@@ -219,6 +220,21 @@ mod tests {
             .install_signed_design_limits(sign_design_limits(&wider, key).expect("sign wider"))
             .expect("install wider");
         assert_eq!(loose.envelope().unwrap().max_torque_nm, Some(0.2));
+    }
+
+    #[test]
+    fn signed_driver_envelope_installs_the_claim_torque() {
+        let raw = r#"{"schema":"realityos.design-limit-claim/v1","source":"ed.local-limit-claim/v2:fixture","torque_nm":0.2,"speed_rad_s":null,"force_n":null,"thermal_time_constant_s":null,"contact_pressure_pa":null}"#;
+        let key = b"test-signing-key-32bytes-minimum!!";
+        let signed = signed_pack_from_design_limit_json(raw, key).expect("sign");
+        let mut g = sim_gov();
+        let mut env = DriverEnvelopePack::scalar(10.0, true);
+        env.max_torque_nm = Some(4.0);
+        g.set_envelope(env);
+        g.set_signing_key(Some(key.to_vec()));
+        g.install_signed_driver_envelope(signed).expect("install");
+        assert_eq!(g.envelope().unwrap().max_torque_nm, Some(0.2));
+        assert_eq!(g.envelope().unwrap().max_action_abs, 10.0);
     }
 
     #[test]
