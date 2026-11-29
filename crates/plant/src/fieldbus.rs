@@ -63,6 +63,38 @@ impl FieldbusLink {
         if !self.attached {
             return Err(PlantError::FieldbusNotAttached);
         }
-        Err(PlantError::NamedHole("fieldbus_tx_not_implemented"))
+        // Attachment is not STO evidence and does not implement a transmit.
+        Err(PlantError::NamedHole(
+            "sto_evidence_absent_and_fieldbus_tx_not_implemented",
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_attached_ethercat_link_still_does_not_transmit() {
+        let open = FieldbusLink::named_hole();
+        assert!(matches!(
+            open.transmit(b"frame"),
+            Err(PlantError::FieldbusNotAttached)
+        ));
+        assert!(!open.metal);
+
+        let attached = FieldbusLink {
+            kind: FieldbusKind::EtherCat,
+            attached: true,
+            note: "fixture".into(),
+            metal: false,
+        };
+        assert!(matches!(
+            attached.transmit(b"frame"),
+            Err(PlantError::NamedHole(
+                "sto_evidence_absent_and_fieldbus_tx_not_implemented"
+            ))
+        ));
+        assert!(!attached.metal);
     }
 }
