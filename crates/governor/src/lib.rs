@@ -14,8 +14,9 @@ pub mod rail;
 pub mod trace;
 
 pub use envelope::{
-    per_joint_clip, sign_design_limits, verify_design_limits, DesignLimitClaim,
-    DriverEnvelopePack, SignedDesignLimits,
+    design_limit_action_violations, envelope_from_signed_design_limits, per_joint_clip,
+    sign_design_limits, verify_design_limits, DesignLimitClaim, DriverEnvelopePack,
+    SignedDesignLimits, DESIGN_LIMIT_CLAIM_SCHEMA,
 };
 pub use gate::{admit_from_parts, GovernorGateRequest, GovernorGateVerdict};
 pub use governor::{GovernorConfig, OnlineInitError, OnlineWrite, RuntimeGovernor};
@@ -96,6 +97,128 @@ mod tests {
         assert!(errs
             .iter()
             .any(|e| e == "incomplete_online_runtime_identity"));
+    }
+
+    #[test]
+    fn signed_design_limit_refuses_a_wider_torque_after_the_envelope_is_raised() {
+        use realityos_kernel::DecisionStatus;
+        use realityos_plant::{ActionParams, ActuationCommand};
+
+        struct Cmd {
+            action: Vec<f64>,
+            cals: Vec<String>,
+        }
+
+        impl ActuationCommand for Cmd {
+            fn command_id(&self) -> &str {
+                "c1"
+            }
+            fn sequence(&self) -> i64 {
+                1
+            }
+            fn issued_at_s(&self) -> f64 {
+                10.0
+            }
+            fn expires_at_s(&self) -> f64 {
+                1.0e9
+            }
+            fn allowed_action(&self) -> &[f64] {
+                &self.action
+            }
+            fn issuer_allowed_action(&self) -> &[f64] {
+                &self.action
+            }
+            fn certificate_status(&self) -> DecisionStatus {
+                DecisionStatus::Allow
+            }
+            fn issuer_certificate_status(&self) -> &str {
+                "allow"
+            }
+            fn issuer_physical_reason(&self) -> &str {
+                "ok"
+            }
+            fn release_hash(&self) -> &str {
+                "rel-sim-1"
+            }
+            fn as_built_hash(&self) -> &str {
+                ""
+            }
+            fn calibration_ids(&self) -> &[String] {
+                &self.cals
+            }
+            fn acknowledged(&self) -> bool {
+                true
+            }
+            fn sensor_snapshot_id(&self) -> &str {
+                ""
+            }
+            fn sensor_packet_hash(&self) -> &str {
+                ""
+            }
+            fn belief_snapshot_id(&self) -> &str {
+                ""
+            }
+            fn payload_hash(&self) -> &str {
+                ""
+            }
+            fn signature(&self) -> &str {
+                ""
+            }
+            fn signer(&self) -> &str {
+                ""
+            }
+            fn signing_scheme(&self) -> &str {
+                ""
+            }
+            fn actuator_ids(&self) -> &[String] {
+                &[]
+            }
+        }
+
+        let raw = r#"{"schema":"realityos.design-limit-claim/v1","source":"ed.local-limit-claim/v2:fixture","torque_nm":0.2,"speed_rad_s":null,"force_n":null,"thermal_time_constant_s":null,"contact_pressure_pa":null}"#;
+        let claim: DesignLimitClaim = serde_json::from_str(raw).expect("claim");
+        let key = b"test-signing-key-32bytes-minimum!!";
+        let signed = sign_design_limits(&claim, key).expect("sign");
+        let mut g = sim_gov();
+        let mut env = DriverEnvelopePack::scalar(10.0, true);
+        env.max_torque_nm = Some(4.0);
+        g.set_envelope(env);
+        g.set_signing_key(Some(key.to_vec()));
+        g.install_signed_design_limits(signed).expect("install");
+        assert_eq!(g.envelope().unwrap().max_torque_nm, Some(0.2));
+        assert_eq!(g.envelope().unwrap().max_action_abs, 10.0);
+        let cmd = Cmd {
+            action: vec![0.5],
+            cals: vec!["SIM_CAL".into()],
+        };
+        let params = ActionParams { values: Vec::new() };
+        let refused = g.write_driver(&cmd, &params, 10.0);
+        assert!(!refused.ok);
+        assert!(refused
+            .violations
+            .iter()
+            .any(|item| item.starts_with("design_limit_torque_nm:")));
+        g.envelope_mut().unwrap().max_torque_nm = Some(9.0);
+        g.envelope_mut().unwrap().max_action_abs = 9.0;
+        let still = g.write_driver(&cmd, &params, 10.0);
+        assert!(still
+            .violations
+            .iter()
+            .any(|item| item.starts_with("design_limit_torque_nm:")));
+
+        let mut loose = sim_gov();
+        let mut capped = DriverEnvelopePack::scalar(10.0, true);
+        capped.max_torque_nm = Some(0.2);
+        loose.set_envelope(capped);
+        loose.set_signing_key(Some(key.to_vec()));
+        let wider = DesignLimitClaim {
+            torque_nm: Some(4.0),
+            ..claim
+        };
+        loose
+            .install_signed_design_limits(sign_design_limits(&wider, key).expect("sign wider"))
+            .expect("install wider");
+        assert_eq!(loose.envelope().unwrap().max_torque_nm, Some(0.2));
     }
 
     #[test]

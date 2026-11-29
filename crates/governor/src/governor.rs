@@ -100,6 +100,7 @@ pub struct RuntimeGovernor<P: Plant, R: Rail = Simulation> {
     ledger: CommandLedger,
     config: GovernorConfig,
     envelope: Option<DriverEnvelopePack>,
+    design_limits: Option<crate::envelope::SignedDesignLimits>,
     last_heartbeat_s: f64,
     last_sensor_s: f64,
     last_now_s: f64,
@@ -172,6 +173,7 @@ impl<P: Plant, R: Rail> RuntimeGovernor<P, R> {
             ledger,
             config,
             envelope: None,
+            design_limits: None,
             last_heartbeat_s: 0.0,
             last_sensor_s: 0.0,
             last_now_s: 0.0,
@@ -553,6 +555,26 @@ impl<P: Plant, R: Rail> RuntimeGovernor<P, R> {
         self.safe_state
     }
 
+    /// Verify a process HMAC and store the claim. Torque and force caps only
+    /// get tighter. Online can install because this does not replace the
+    /// signing key and it does not widen the envelope.
+    pub fn install_signed_design_limits(
+        &mut self,
+        signed: crate::envelope::SignedDesignLimits,
+    ) -> Result<(), String> {
+        let Some(key) = self.signing_key.as_deref() else {
+            return Err("design_limit_signing_key_missing".into());
+        };
+        let envelope = crate::envelope::envelope_from_signed_design_limits(
+            self.envelope.as_ref(),
+            &signed,
+            key,
+        )?;
+        self.envelope = Some(envelope);
+        self.design_limits = Some(signed);
+        Ok(())
+    }
+
     fn write_driver_inner(
         &mut self,
         command: &dyn ActuationCommand,
@@ -614,6 +636,12 @@ impl<P: Plant, R: Rail> RuntimeGovernor<P, R> {
             } else {
                 pre.extend(env.check_action(command.allowed_action()));
             }
+        }
+        if let Some(signed) = &self.design_limits {
+            pre.extend(crate::envelope::design_limit_action_violations(
+                &signed.claim,
+                command.allowed_action(),
+            ));
         }
         if !pre.is_empty() {
             if pre

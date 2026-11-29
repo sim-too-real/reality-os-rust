@@ -121,11 +121,14 @@ impl DriverEnvelopePack {
     }
 }
 
+pub const DESIGN_LIMIT_CLAIM_SCHEMA: &str = "realityos.design-limit-claim/v1";
+
 /// Design limits offered to the runtime. Absent fields stay absent.
 /// The HMAC is a process key, not a hardware root of trust.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DesignLimitClaim {
+    pub schema: String,
     pub source: String,
     pub torque_nm: Option<f64>,
     pub speed_rad_s: Option<f64>,
@@ -176,7 +179,86 @@ pub fn verify_design_limits(signed: &SignedDesignLimits, key: &[u8]) -> Result<(
     Ok(())
 }
 
+pub fn design_limit_action_violations(claim: &DesignLimitClaim, action: &[f64]) -> Vec<String> {
+    let mut errs = Vec::new();
+    if claim.torque_nm.is_none() && claim.force_n.is_none() {
+        return errs;
+    }
+    if action.len() != 1 || action.iter().any(|value| !value.is_finite()) {
+        errs.push("design_limit_action_dim".into());
+        return errs;
+    }
+    let magnitude = action[0].abs();
+    if let Some(limit) = claim.torque_nm {
+        if magnitude > limit + 1e-12 {
+            errs.push(format!("design_limit_torque_nm:{magnitude}>{limit}"));
+        }
+    }
+    if let Some(limit) = claim.force_n {
+        if magnitude > limit + 1e-12 {
+            errs.push(format!("design_limit_force_n:{magnitude}>{limit}"));
+        }
+    }
+    errs
+}
+
+/// Verify the process HMAC and tighten torque and force. A looser claim does not
+/// raise an existing cap. `max_action_abs` is left alone because it may be in
+/// another unit.
+pub fn envelope_from_signed_design_limits(
+    envelope: Option<&DriverEnvelopePack>,
+    signed: &SignedDesignLimits,
+    key: &[u8],
+) -> Result<DriverEnvelopePack, String> {
+    verify_design_limits(signed, key)?;
+    apply_claim_to_envelope(envelope, &signed.claim)
+}
+
+fn apply_claim_to_envelope(
+    envelope: Option<&DriverEnvelopePack>,
+    claim: &DesignLimitClaim,
+) -> Result<DriverEnvelopePack, String> {
+    let Some(current) = envelope else {
+        return pack_from_claim(claim);
+    };
+    let mut next = current.clone();
+    next.max_torque_nm = tighter(current.max_torque_nm, claim.torque_nm);
+    next.max_force_n = tighter(current.max_force_n, claim.force_n);
+    Ok(next)
+}
+
+fn pack_from_claim(claim: &DesignLimitClaim) -> Result<DriverEnvelopePack, String> {
+    match (claim.torque_nm, claim.force_n) {
+        (None, None) => Err("design_limit_has_no_action_limit".into()),
+        (Some(_), Some(_)) => Err("design_limit_mixed_scalar_needs_envelope".into()),
+        (torque, force) => {
+            let limit = torque.or(force).expect("one scalar limit");
+            Ok(DriverEnvelopePack {
+                max_action_abs: limit,
+                max_action_per_dim: Vec::new(),
+                action_dim: Some(1),
+                max_force_n: force,
+                max_torque_nm: torque,
+                source: claim.source.clone(),
+                require_for_write: true,
+            })
+        }
+    }
+}
+
+fn tighter(current: Option<f64>, incoming: Option<f64>) -> Option<f64> {
+    match (current, incoming) {
+        (Some(left), Some(right)) => Some(left.min(right)),
+        (Some(left), None) => Some(left),
+        (None, Some(right)) => Some(right),
+        (None, None) => None,
+    }
+}
+
 fn validate_design_limits(claim: &DesignLimitClaim) -> Result<(), String> {
+    if claim.schema != DESIGN_LIMIT_CLAIM_SCHEMA {
+        return Err("design_limit_schema".into());
+    }
     if claim.source.trim().is_empty() {
         return Err("design_limit_source_missing".into());
     }
@@ -242,6 +324,7 @@ mod tests {
     #[test]
     fn signed_design_limits_reject_a_tampered_torque() {
         let claim = DesignLimitClaim {
+            schema: DESIGN_LIMIT_CLAIM_SCHEMA.into(),
             source: "tenant-fixture".into(),
             torque_nm: Some(1.5),
             speed_rad_s: Some(10.0),
@@ -263,6 +346,7 @@ mod tests {
     #[test]
     fn an_empty_design_limit_is_not_signed() {
         let claim = DesignLimitClaim {
+            schema: DESIGN_LIMIT_CLAIM_SCHEMA.into(),
             source: "tenant-fixture".into(),
             torque_nm: None,
             speed_rad_s: None,
