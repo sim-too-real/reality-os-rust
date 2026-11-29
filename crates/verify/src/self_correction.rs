@@ -526,6 +526,7 @@ fn experience_informs_the_next_episode_and_cannot_authorize() {
         goal_effect: "probe".into(),
         recoverability_result: "inside".into(),
         provenance: "episode-1".into(),
+        probe_residual: None,
     };
     let auth = authorize_from_experience(&stored);
     assert!(!auth.allow);

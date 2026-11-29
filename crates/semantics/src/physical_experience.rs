@@ -41,6 +41,17 @@ pub struct PhysicalExperienceRecord {
     pub goal_effect: String,
     pub recoverability_result: String,
     pub provenance: String,
+    /// Wrench residual copied from a validated probe compensation.
+    /// Absent when the probe did not supply one.
+    #[serde(default)]
+    pub probe_residual: Option<ProbeWrenchResidual>,
+}
+
+/// Residual bounds from a probe wrench compensation. Not a new measurement.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProbeWrenchResidual {
+    pub source_digest: String,
+    pub residual_error: [f64; 6],
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -71,6 +82,7 @@ pub struct InitialDecision {
     pub used_experience: bool,
     pub applicability: String,
     pub live_hypotheses: Vec<DiscrepancyKind>,
+    pub probe_residual: Option<ProbeWrenchResidual>,
 }
 
 pub fn experience_applicability(
@@ -123,7 +135,31 @@ pub fn initial_decision(
         used_experience: used,
         applicability,
         live_hypotheses: live,
+        probe_residual: applicable
+            .last()
+            .and_then(|record| record.probe_residual.clone()),
     }
+}
+
+/// Copy a validated probe residual onto one experience record.
+/// An invalid compensation is not stored and does not authorize a write.
+pub fn append_probe_wrench_residual(
+    log: &mut ExperienceLog,
+    mut record: PhysicalExperienceRecord,
+    compensation: &crate::push_probe::WrenchCompensation,
+) -> Result<(), String> {
+    if record.probe_residual.is_some() {
+        return Err("probe_residual_already_set".into());
+    }
+    compensation
+        .validate()
+        .map_err(|_| "probe_residual_refused".to_string())?;
+    record.probe_residual = Some(ProbeWrenchResidual {
+        source_digest: compensation.digest.clone(),
+        residual_error: compensation.residual_error,
+    });
+    log.append(record);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -169,6 +205,7 @@ mod tests {
             goal_effect: "probe_no_task_reduction".into(),
             recoverability_result: "PROGRESS_AND_RECOVERABLE".into(),
             provenance: "episode-1".into(),
+            probe_residual: None,
         }
     }
 
@@ -216,6 +253,53 @@ mod tests {
         let attempt = authorize_from_experience(&stored);
         assert!(!attempt.allow);
         assert_eq!(attempt.unauthorized_writes, 0);
+        assert!(with.probe_residual.is_none());
         let _ = Identifiability::Identified;
+    }
+
+    #[test]
+    fn a_validated_probe_residual_is_stored_and_cannot_authorize() {
+        use crate::push_probe::WrenchCompensation;
+        let mut compensation = WrenchCompensation {
+            bias: [0.0; 6],
+            gravity_wrench: [0.0; 6],
+            residual_error: [0.01, 0.02, 0.0, 0.0, 0.0, 0.0],
+            digest: String::new(),
+        };
+        compensation.digest = compensation.digest();
+        let mut log = ExperienceLog::default();
+        append_probe_wrench_residual(&mut log, record(Vec::new()), &compensation).expect("append");
+        let stored = &log.records()[0].probe_residual;
+        assert_eq!(
+            stored.as_ref().map(|item| item.residual_error[1]),
+            Some(0.02)
+        );
+        assert_eq!(
+            stored.as_ref().map(|item| item.source_digest.as_str()),
+            Some(compensation.digest.as_str())
+        );
+        let decision = initial_decision(
+            &log,
+            &query(),
+            &candidates_for_uncertainty(LIMIT),
+            &PhysicalParameterBelief::declared_point(
+                PhysicalParameter::SupportFriction,
+                0.5,
+                "scene.mu",
+            ),
+            LIMIT,
+        );
+        assert_eq!(decision.probe_residual, *stored);
+        assert!(!authorize_from_experience(&log.records()[0]).allow);
+
+        let mut refused = compensation.clone();
+        refused.residual_error[0] = -1.0;
+        refused.digest = refused.digest();
+        let before = log.records().len();
+        assert_eq!(
+            append_probe_wrench_residual(&mut log, record(Vec::new()), &refused).unwrap_err(),
+            "probe_residual_refused"
+        );
+        assert_eq!(log.records().len(), before);
     }
 }
