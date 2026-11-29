@@ -1,0 +1,58 @@
+{
+  "schema": "realityos.regression_config/v1",
+  "robot_id": "toyota_hsr",
+  "component_ids": [],
+  "task_id": "human_robot_handover",
+  "condition_id": "trial0002",
+  "recording_class": "external_recording_resampled",
+  "semantics_source": "Thoduka et al. handover failure detection dataset CC BY 4.0; head_cam_ts-aligned resampled arrays. Kinova wrench derived, HSR wrist sensed.",
+  "clock": {
+    "domain": "log_time",
+    "compare_header_and_log": false,
+    "note": "Adapted resampled video-frame timestamps, not original ROS bag clock."
+  },
+  "units": {
+    "joint_position": "unspecified",
+    "joint_velocity": "unspecified",
+    "joint_effort": "unspecified",
+    "wrench_force": "n",
+    "wrench_torque": "nm",
+    "pose_position": "unspecified"
+  },
+  "topics": {
+    "joint_state": [
+      "/joint_states"
+    ],
+    "wrench_stamped": [
+      "/wrench"
+    ]
+  },
+  "joints": [],
+  "wrenches": [
+    {
+      "topic": "/wrench",
+      "frame_id": "unspecified",
+      "measurement": "recorded_wrist_wrench_columns",
+      "qualified_contact_model": false
+    }
+  ],
+  "integrity": {
+    "expected_topics": [
+      "/joint_states",
+      "/wrench"
+    ]
+  },
+  "dataset_use": {
+    "intended_use": "handover_outcome_evaluation",
+    "required_topics": [
+      "/joint_states",
+      "/wrench"
+    ],
+    "required_evidence": [
+      "joint_position",
+      "wrench",
+      "outcome_label"
+    ],
+    "notes": "Outcome labels are separate and are not imported into this MCAP. No physical failure conclusion is inferred."
+  }
+}
