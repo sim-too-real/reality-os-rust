@@ -13,7 +13,10 @@ pub mod latch;
 pub mod rail;
 pub mod trace;
 
-pub use envelope::{per_joint_clip, DriverEnvelopePack};
+pub use envelope::{
+    per_joint_clip, sign_design_limits, verify_design_limits, DesignLimitClaim,
+    DriverEnvelopePack, SignedDesignLimits,
+};
 pub use gate::{admit_from_parts, GovernorGateRequest, GovernorGateVerdict};
 pub use governor::{GovernorConfig, OnlineInitError, OnlineWrite, RuntimeGovernor};
 pub use identity::{

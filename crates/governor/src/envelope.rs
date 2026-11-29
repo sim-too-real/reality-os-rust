@@ -121,6 +121,96 @@ impl DriverEnvelopePack {
     }
 }
 
+/// Design limits offered to the runtime. Absent fields stay absent.
+/// The HMAC is a process key, not a hardware root of trust.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DesignLimitClaim {
+    pub source: String,
+    pub torque_nm: Option<f64>,
+    pub speed_rad_s: Option<f64>,
+    pub force_n: Option<f64>,
+    pub thermal_time_constant_s: Option<f64>,
+    pub contact_pressure_pa: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignedDesignLimits {
+    pub claim: DesignLimitClaim,
+    pub signature_hex: String,
+}
+
+pub fn sign_design_limits(
+    claim: &DesignLimitClaim,
+    key: &[u8],
+) -> Result<SignedDesignLimits, String> {
+    validate_design_limits(claim)?;
+    if key.len() < 32 {
+        return Err("design_limit_signing_key_too_short".into());
+    }
+    let mac = hmac_hex(&canonical_claim(claim)?, key)?;
+    Ok(SignedDesignLimits {
+        claim: claim.clone(),
+        signature_hex: mac,
+    })
+}
+
+pub fn verify_design_limits(signed: &SignedDesignLimits, key: &[u8]) -> Result<(), String> {
+    validate_design_limits(&signed.claim)?;
+    if key.len() < 32 {
+        return Err("design_limit_signing_key_too_short".into());
+    }
+    let expected = hmac_hex(&canonical_claim(&signed.claim)?, key)?;
+    let mut diff = if expected.len() == signed.signature_hex.len() {
+        0u8
+    } else {
+        1
+    };
+    for (left, right) in expected.bytes().zip(signed.signature_hex.bytes()) {
+        diff |= left ^ right;
+    }
+    if diff != 0 {
+        return Err("design_limit_signature_mismatch".into());
+    }
+    Ok(())
+}
+
+fn validate_design_limits(claim: &DesignLimitClaim) -> Result<(), String> {
+    if claim.source.trim().is_empty() {
+        return Err("design_limit_source_missing".into());
+    }
+    let values = [
+        claim.torque_nm,
+        claim.speed_rad_s,
+        claim.force_n,
+        claim.thermal_time_constant_s,
+        claim.contact_pressure_pa,
+    ];
+    if !values.iter().any(|value| value.is_some()) {
+        return Err("design_limit_has_no_limits".into());
+    }
+    for value in values.into_iter().flatten() {
+        if !value.is_finite() || value <= 0.0 {
+            return Err("design_limit_not_finite_positive".into());
+        }
+    }
+    Ok(())
+}
+
+fn canonical_claim(claim: &DesignLimitClaim) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(claim).map_err(|err| format!("design_limit_encode:{err}"))
+}
+
+fn hmac_hex(bytes: &[u8], key: &[u8]) -> Result<String, String> {
+    use hmac::{Hmac, Mac};
+    use sha2::Sha256;
+    let mut mac = Hmac::<Sha256>::new_from_slice(key)
+        .map_err(|err| format!("design_limit_mac:{err}"))?;
+    mac.update(bytes);
+    Ok(hex::encode(mac.finalize().into_bytes()))
+}
+
 /// Per-joint clip: never widen. Used as a PFL *screen*, not measured ISO 15066.
 pub fn per_joint_clip(action: &[f64], limits: &[f64]) -> Vec<f64> {
     if limits.is_empty() {
@@ -147,6 +237,54 @@ mod tests {
         assert!(v
             .iter()
             .any(|s| s.contains("envelope_action_exceeds_max_abs")));
+    }
+
+    #[test]
+    fn signed_design_limits_reject_a_tampered_torque() {
+        let claim = DesignLimitClaim {
+            source: "tenant-fixture".into(),
+            torque_nm: Some(1.5),
+            speed_rad_s: Some(10.0),
+            force_n: None,
+            thermal_time_constant_s: None,
+            contact_pressure_pa: Some(2.0e8),
+        };
+        let key = b"test-signing-key-32bytes-minimum!!";
+        let signed = sign_design_limits(&claim, key).expect("sign");
+        verify_design_limits(&signed, key).expect("verify");
+        let mut tampered = signed.clone();
+        tampered.claim.torque_nm = Some(9.0);
+        assert_eq!(
+            verify_design_limits(&tampered, key).unwrap_err(),
+            "design_limit_signature_mismatch"
+        );
+    }
+
+    #[test]
+    fn an_empty_design_limit_is_not_signed() {
+        let claim = DesignLimitClaim {
+            source: "tenant-fixture".into(),
+            torque_nm: None,
+            speed_rad_s: None,
+            force_n: None,
+            thermal_time_constant_s: None,
+            contact_pressure_pa: None,
+        };
+        assert_eq!(
+            sign_design_limits(&claim, b"test-signing-key-32bytes-minimum!!").unwrap_err(),
+            "design_limit_has_no_limits"
+        );
+        assert_eq!(
+            sign_design_limits(
+                &DesignLimitClaim {
+                    torque_nm: Some(1.0),
+                    ..claim
+                },
+                b"short-key",
+            )
+            .unwrap_err(),
+            "design_limit_signing_key_too_short"
+        );
     }
 
     #[test]
