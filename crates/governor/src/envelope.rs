@@ -239,9 +239,52 @@ pub fn signed_pack_from_design_limit_json(
     text: &str,
     key: &[u8],
 ) -> Result<SignedDriverEnvelopePack, String> {
-    let claim: DesignLimitClaim = serde_json::from_str(text)
+    let value: serde_json::Value = serde_json::from_str(text)
+        .map_err(|error| format!("driver_envelope_claim_decode:{error}"))?;
+    let claim_value = if value.get("claim").is_some() {
+        accept_first_principles_record(&value)?;
+        value
+            .get("claim")
+            .cloned()
+            .ok_or_else(|| "driver_envelope_claim_missing".to_string())?
+    } else {
+        value
+    };
+    let claim: DesignLimitClaim = serde_json::from_value(claim_value)
         .map_err(|error| format!("driver_envelope_claim_decode:{error}"))?;
     sign_driver_envelope_from_claim(&claim, key)
+}
+
+fn accept_first_principles_record(value: &serde_json::Value) -> Result<(), String> {
+    let Some(record) = value.as_object() else {
+        return Err("driver_envelope_record_not_object".into());
+    };
+    const ALLOWED: &[&str] = &[
+        "claim",
+        "supply_quote",
+        "qualifies_machine",
+        "live_distributor_price",
+        "oem_purchase_2026",
+        "metal",
+    ];
+    for key in record.keys() {
+        if !ALLOWED.contains(&key.as_str()) {
+            return Err(format!("driver_envelope_wrapper_field:{key}"));
+        }
+    }
+    for flag in [
+        "qualifies_machine",
+        "live_distributor_price",
+        "oem_purchase_2026",
+        "metal",
+    ] {
+        if let Some(flag_value) = record.get(flag) {
+            if flag_value.as_bool() != Some(false) {
+                return Err(format!("driver_envelope_refuses_{flag}"));
+            }
+        }
+    }
+    Ok(())
 }
 
 pub fn verify_signed_driver_envelope(
@@ -465,6 +508,28 @@ mod tests {
         assert_eq!(
             verify_signed_driver_envelope(&tampered, key).unwrap_err(),
             "driver_envelope_signature_mismatch"
+        );
+    }
+
+    #[test]
+    fn a_first_principles_record_signs_the_claim_and_refuses_qualification() {
+        let raw = r#"{"claim":{"schema":"realityos.design-limit-claim/v1","source":"ed.local-limit-claim/v2:fixture","torque_nm":0.2,"speed_rad_s":null,"force_n":null,"thermal_time_constant_s":null,"contact_pressure_pa":null},"supply_quote":{"price_usd":120.0,"moq":1,"lead_time_days":14,"distributor_sku":"fixture-sku","source":"tenant_declared"},"qualifies_machine":false,"live_distributor_price":false,"oem_purchase_2026":false,"metal":false}"#;
+        let key = b"test-signing-key-32bytes-minimum!!";
+        let signed = signed_pack_from_design_limit_json(raw, key).expect("sign record");
+        assert_eq!(signed.pack.max_torque_nm, Some(0.2));
+        assert_ne!(signed.pack.max_action_abs, 120.0);
+        let qualified = raw.replace("\"qualifies_machine\":false", "\"qualifies_machine\":true");
+        assert_eq!(
+            signed_pack_from_design_limit_json(&qualified, key).unwrap_err(),
+            "driver_envelope_refuses_qualifies_machine"
+        );
+        let live = raw.replace(
+            "\"live_distributor_price\":false",
+            "\"live_distributor_price\":true",
+        );
+        assert_eq!(
+            signed_pack_from_design_limit_json(&live, key).unwrap_err(),
+            "driver_envelope_refuses_live_distributor_price"
         );
     }
 
