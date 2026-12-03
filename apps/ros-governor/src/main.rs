@@ -6,6 +6,9 @@ use realityos_core::{Intent, RealityOs, WorldView};
 use realityos_plant::SimPlant;
 use realityos_ros2::VetoMsg;
 use realityos_session::{RuntimeMode, RuntimeSession, SafetyEdge, StartArgs};
+use std::path::{Path, PathBuf};
+
+mod industrial_context;
 
 #[derive(Parser)]
 #[command(
@@ -32,6 +35,9 @@ enum Commands {
         action: Option<f64>,
         #[arg(long)]
         source: Option<String>,
+        /// Typed Satell context for inspection only. It is not physical evidence or authority.
+        #[arg(long, value_name = "JSON")]
+        industrial_context: Option<PathBuf>,
     },
     /// Start a SIM session, decide, bind, dispatch.
     Dispatch {
@@ -76,7 +82,14 @@ fn main() -> Result<()> {
             tau_max,
             action,
             source,
-        } => decide(&verb, tau_max, action, source.as_deref()),
+            industrial_context,
+        } => decide(
+            &verb,
+            tau_max,
+            action,
+            source.as_deref(),
+            industrial_context.as_deref(),
+        ),
         Commands::Dispatch { verb, release } => dispatch(&verb, &release),
         Commands::Estop { reason } => estop(&reason),
         Commands::Edge { verb } => edge(&verb),
@@ -103,8 +116,30 @@ fn status() -> Result<()> {
     Ok(())
 }
 
-fn decide(verb: &str, tau_max: f64, action: Option<f64>, source: Option<&str>) -> Result<()> {
+fn decide(
+    verb: &str,
+    tau_max: f64,
+    action: Option<f64>,
+    source: Option<&str>,
+    industrial_context_path: Option<&Path>,
+) -> Result<()> {
+    if industrial_context_path.is_some() {
+        if !verb.eq_ignore_ascii_case("hold") {
+            bail!("typed industrial context is context-only; only --verb hold is permitted");
+        }
+        if action.is_some() {
+            bail!("typed industrial context is context-only; --action is not permitted");
+        }
+        if source.is_some() {
+            bail!("typed industrial context replaces the free-text --source argument");
+        }
+    }
+    let industrial_context = industrial_context_path
+        .map(industrial_context::load)
+        .transpose()?;
+
     let mut ros = RealityOs::new();
+    // Industrial claim context is intentionally not copied into WorldView or evidence.
     let mut req = realityos_core::DecideRequest::new(
         Intent::language(verb, verb),
         WorldView {
@@ -129,6 +164,21 @@ fn decide(verb: &str, tau_max: f64, action: Option<f64>, source: Option<&str>) -
     println!("reason: {}", d.physical_reason);
     println!("command: {}", d.command.is_some());
     println!("metal: false");
+    if let Some(loaded) = industrial_context {
+        println!("industrial_context_role: context-only");
+        println!("industrial_context_sha256: {}", loaded.sha256);
+        println!("industrial_project_id: {}", loaded.context.project_id);
+        println!("industrial_claim_count: {}", loaded.context.claims.len());
+        println!(
+            "industrial_source_sha256s: {}",
+            loaded.source_sha256s.join(",")
+        );
+        println!("evidence_tier: NOT_EVIDENCE");
+        println!("source_hashes_verified: false");
+        println!("context_used_for_physical_decision: false");
+        println!("claim_admitted: false");
+        println!("physical_dispatch: false");
+    }
     Ok(())
 }
 

@@ -24,7 +24,10 @@ realityos-rate.workspace = true
 realityos-embodiment.workspace = true
 anyhow.workspace = true
 clap.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

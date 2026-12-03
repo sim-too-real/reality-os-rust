@@ -1520,6 +1520,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "hex",
  "realityos-agent",
  "realityos-core",
  "realityos-embodiment",
@@ -1530,7 +1531,9 @@ dependencies = [
  "realityos-rate",
  "realityos-ros2",
  "realityos-session",
+ "serde",
  "serde_json",
+ "sha2",
  "tracing",
  "tracing-subscriber",
 ]
