@@ -1,0 +1,147 @@
+{
+  "schema": "simtooreal.machinery_software_change_evidence_example/v1",
+  "record_type": "engineering_evidence_example",
+  "created_utc_date": "2026-12-05",
+  "scope_statement": "This record documents a change to the Reality OS engineering checker and its bounded recording regression behavior. It is not a machine change record and does not establish machinery regulatory applicability.",
+  "software_change": {
+    "previous_identity": {
+      "name": "reality-os-rust",
+      "release_tag": "v0.1.0",
+      "git_commit": "aec49bb17b58175fa5482ebe3aa3a54c833673ce",
+      "capability_observation": "The tagged CLI source has no check-lerobot command; no LeRobot v3 evaluation was available in that release."
+    },
+    "current_identity": {
+      "name": "reality-os-rust",
+      "git_commit": "6ee98cc693ab4d80405e6c3d5204f198accf2190",
+      "feature": "Native LeRobot v3 numeric Parquet and episode-metadata regression checks",
+      "implementation_file": "crates/verify/src/lerobot_v3.rs",
+      "implementation_file_sha256": "addc7f180c1c3d8c53f1440168a3d2fee992ef4c9e2608a414692a5ffc171db7"
+    },
+    "machine_configuration": {
+      "physical_machine_identity": null,
+      "manufacturer_or_integrator": null,
+      "robot_model_or_serial": null,
+      "firmware_identity": null,
+      "dataset_identity_is_not_a_machine_identity": true,
+      "dataset_repository": "lerobot/pusht",
+      "dataset_revision": "7628202a2180972f291ba1bc6723834921e72c19",
+      "dataset_version": "v3.0"
+    }
+  },
+  "requirement_and_test_configuration": {
+    "path": "examples/shadow-hold/external/lerobot-pusht-v3/requirements.json",
+    "sha256": "dbb056805ea1da8821007180975df9268fd747245645ac1cfb8c9c9f6717aa88",
+    "checks": [
+      "episode metadata count and contiguous global row boundaries",
+      "required observation.state and action feature availability",
+      "finite numeric values",
+      "strictly increasing episode-relative timestamps",
+      "next.success label integrity as annotation only",
+      "exact semantic comparison against the approved clean report"
+    ],
+    "physical_limits": {
+      "configured": [],
+      "applied": false,
+      "reason": "The source does not declare units for observation.state or action; no physical limit was inferred."
+    }
+  },
+  "executed_regression_results": {
+    "benchmark_path": "examples/shadow-hold/external/lerobot-pusht-v3/benchmark-20261205-verified/BENCHMARK.json",
+    "benchmark_sha256": "e4dcd19e42768e4c7c6b32faeef7c8f7b7343fe455d548bc7499bafecc9808e3",
+    "source_size_bytes": 783238,
+    "episodes_checked": 206,
+    "numeric_frames_checked": 25650,
+    "video_files_read": 0,
+    "controlled_injections": {
+      "cases": 3,
+      "true_positives": 3,
+      "false_negatives": 0,
+      "abstentions": 0,
+      "python_reference_agreement": "3/3",
+      "clean_source_false_positives": 0,
+      "clean_sources_evaluated": 1
+    },
+    "cases": [
+      {
+        "case": "clean source",
+        "expected": "pass",
+        "exit_code": 0,
+        "semantic_fingerprint": "d8c7c52a647b0613183232869ae29f470d85cfb480a9fac4e07017e54b0f2f10",
+        "evidence_sha256": "88b68d9a8228d9c128c73185e87865c150b4860458afe3c2cba2523fb53d6692"
+      },
+      {
+        "case": "controlled duplicate timestamp",
+        "expected": "reject",
+        "detected_check": "timestamp_order",
+        "exit_code": 3,
+        "semantic_fingerprint": "08057fdfd016393db191b1670f11e85c20ecf41063a82b50ed1515cac25440fd",
+        "evidence_sha256": "3962cd07e9069433006ae8617207baa84ce6f1280c14c89f351aab4ec4da126d"
+      },
+      {
+        "case": "controlled non-finite action value",
+        "expected": "reject",
+        "detected_check": "numeric_validity:action",
+        "exit_code": 3,
+        "semantic_fingerprint": "996bfebf639e21c43e5dede5b47aa47ab8f68688b44286c3eea8e965dc73374d",
+        "evidence_sha256": "d56a7c26fa09e84862e15cee7dcb6db395f59c0f0e68157ca161d5534b4e7756"
+      },
+      {
+        "case": "controlled removal of required action column",
+        "expected": "reject",
+        "detected_check": "numeric_validity:action",
+        "exit_code": 3,
+        "semantic_fingerprint": "c478af16a68c83a8af7c67f93563a15fd5e1a238202729fe03698ebadb025fb6",
+        "evidence_sha256": "7137351b8125ae1b3878d88452945e0b532ae2efd4d9d6f981b5b920a1248fad"
+      }
+    ]
+  },
+  "changed_physical_or_software_limits": {
+    "software_requirements_changed": true,
+    "physical_limits_changed": false,
+    "previous_physical_limits": null,
+    "current_physical_limits": null,
+    "interpretation": "This is a checker capability change. It does not claim a robot limit or safety function changed."
+  },
+  "missing_evidence_and_unresolved_applicability": [
+    "No physical robot, machine configuration, controller, or firmware identity was supplied.",
+    "No manufacturer risk assessment or change-planning record was supplied.",
+    "Whether Regulation (EU) 2023/1230 applies to any machine associated with these recordings is unresolved.",
+    "Whether any future machine software change is safety-related or a substantial modification is unresolved; this record makes neither determination.",
+    "No machinery-safety or conformity-assessment professional reviewed this example.",
+    "No safety-control, corruption-protection, physical-failure, camera-alignment, or functional-safety assessment was performed."
+  ],
+  "regulatory_reference": {
+    "instrument": "Regulation (EU) 2023/1230",
+    "consolidated_version_date": "2026-07-27",
+    "general_application_date": "2027-01-20",
+    "relevant_provisions_for_scoping_only": [
+      "Article 3(16), substantial modification definition",
+      "Article 18, obligations where a substantial modification is carried out",
+      "Annex III, sections 1.1.9 and 1.2.1",
+      "Annex IV, Part A"
+    ],
+    "official_source": "https://eur-lex.europa.eu/eli/reg/2023/1230/2026-07-27/eng",
+    "coverage_claim": false
+  },
+  "artifact_hashes": {
+    "meta/info.json": "0b46becc21ad92b117da1e95daf44110bb21d0bde75638b4ad167c8ccd959d38",
+    "meta/episodes/chunk-000/file-000.parquet": "bc1226f33d3d1635ec1954f9942073709be8e106fde5f4f16b9d52edc4e0ebc4",
+    "data/chunk-000/file-000.parquet": "9abc0431f12d10c33b5b37b1bf1e6e557c8ae1c8c29fb86658969e48fcbbbf01",
+    "clean_report": "a171e8928c4f7a954e6071d4d714e219e0a0ff9558153300b85c4a7cd0bd7c01",
+    "duplicate_timestamp_report": "d3182376b9e50d141affabfb68c9df4afdc9ebee23e5f020f0cd06d036986e3a",
+    "nonfinite_action_report": "5f2f7a79f594bb44a5b2d7a9880e26d4af108c82a9ab58784202a3863543e576",
+    "missing_action_report": "a452dff7cca8d3c5e3e3c728c0e90ba2306f6f58419f6e3443450430d8f2f58a"
+  },
+  "hash_and_signature_limits": {
+    "hashes_identify_bytes_or_reported_semantics": true,
+    "hashes_prove_truth_or_authenticity": false,
+    "digital_signature_present": false,
+    "signer_trust_or_key_management_evaluated": false
+  },
+  "verification_scope": [
+    "The report describes one small pinned simulated public dataset and three controlled mutations.",
+    "It supports reproducible review of numeric data integrity and configured regression checks only.",
+    "It is not a conformity assessment, CE certification, legal opinion, safety-rated control system, or replacement for a notified body.",
+    "It does not establish compliance with Article 18, Annex III, or Annex IV."
+  ]
+}
