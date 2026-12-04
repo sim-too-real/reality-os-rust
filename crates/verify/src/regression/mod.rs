@@ -15,8 +15,8 @@ use sha2::{Digest, Sha256};
 pub use checks::{joint_position_fingerprint, pose_array_fingerprint, run_checks};
 
 pub const SCHEMA: &str = "realityos.regression_config/v1";
-pub const REPORT_SCHEMA: &str = "realityos.regression_report/v1";
-pub const COMPARE_SCHEMA: &str = "realityos.regression_compare/v1";
+pub const REPORT_SCHEMA: &str = "realityos.regression_report/v2";
+pub const COMPARE_SCHEMA: &str = "realityos.regression_compare/v2";
 
 #[derive(Debug)]
 pub struct RegError(pub String);
@@ -642,16 +642,7 @@ pub fn compare_paths(
         baseline: baseline_report,
         candidate: candidate_report,
     };
-    report.evidence_sha256 = sha256_bytes(
-        &serde_json::to_vec(&json!({
-            "baseline_sha256": report.baseline_sha256,
-            "candidate_sha256": report.candidate_sha256,
-            "config_sha256": report.config_sha256,
-            "findings": report.findings,
-            "observations": report.observations,
-        }))
-        .map_err(|err| RegError(err.to_string()))?,
-    )?;
+    report.evidence_sha256 = compare_evidence_hash(&report)?;
     Ok(report)
 }
 
@@ -821,27 +812,193 @@ fn fingerprint_map(
 }
 
 fn sort_check(check: &mut CheckReport) {
-    check.findings.sort_by(|left, right| {
-        (&left.subject, left.timestamp_ns, &left.kind, &left.summary).cmp(&(
-            &right.subject,
-            right.timestamp_ns,
-            &right.kind,
-            &right.summary,
-        ))
+    sort_findings(&mut check.findings);
+    check.observations.sort_by(|left, right| {
+        (
+            &left.subject,
+            &left.name,
+            canonical_json_string(&left.value),
+        )
+            .cmp(&(
+                &right.subject,
+                &right.name,
+                canonical_json_string(&right.value),
+            ))
     });
-    check
-        .observations
-        .sort_by(|left, right| (&left.subject, &left.name).cmp(&(&right.subject, &right.name)));
+}
+
+fn sort_findings(findings: &mut [Finding]) {
+    findings.sort_by(|left, right| {
+        (
+            &left.subject,
+            left.timestamp_ns,
+            &left.kind,
+            &left.requirement_id,
+            &left.summary,
+            &left.severity,
+        )
+            .cmp(&(
+                &right.subject,
+                right.timestamp_ns,
+                &right.kind,
+                &right.requirement_id,
+                &right.summary,
+                &right.severity,
+            ))
+            .then_with(|| {
+                canonical_json_string(&left.evidence).cmp(&canonical_json_string(&right.evidence))
+            })
+    });
 }
 
 fn evidence_hash(report: &Report) -> Result<String, RegError> {
-    let body = json!({
-        "recording_sha256": report.recording_sha256,
-        "config_sha256": report.config_sha256,
-        "checks": report.checks,
-        "fingerprints": report.fingerprints,
+    let mut inspection = report.inspection.clone();
+    inspection.channels.sort_by(|left, right| {
+        (
+            &left.topic,
+            &left.schema_name,
+            &left.schema_encoding,
+            &left.message_encoding,
+            left.id,
+        )
+            .cmp(&(
+                &right.topic,
+                &right.schema_name,
+                &right.schema_encoding,
+                &right.message_encoding,
+                right.id,
+            ))
     });
-    sha256_bytes(&serde_json::to_vec(&body).map_err(|err| RegError(err.to_string()))?)
+    for channel in &mut inspection.channels {
+        channel.support.unsupported_fields.sort();
+        channel.support.notes.sort();
+    }
+    inspection.header_clocks.sort_by(|left, right| {
+        (
+            &left.topic,
+            &left.schema_name,
+            left.header_reads,
+            left.header_unreadable,
+            &left.frame_id,
+            left.min_header_minus_log_ns,
+            left.median_header_minus_log_ns,
+            left.max_header_minus_log_ns,
+            &left.note,
+        )
+            .cmp(&(
+                &right.topic,
+                &right.schema_name,
+                right.header_reads,
+                right.header_unreadable,
+                &right.frame_id,
+                right.min_header_minus_log_ns,
+                right.median_header_minus_log_ns,
+                right.max_header_minus_log_ns,
+                &right.note,
+            ))
+    });
+    inspection.compression.sort();
+    inspection.notes.sort();
+
+    let mut checks = report.checks.clone();
+    for check in &mut checks {
+        sort_check(check);
+        check.inputs.sort();
+        check.assumptions.sort();
+        check.limitations.sort();
+    }
+    checks.sort_by_key(|check| canonical_json_string(&json!(check)));
+    let mut limits = report.limits.clone();
+    limits.sort();
+
+    // `recording_sha256` identifies the exact source bytes and `timing` records
+    // this invocation. Neither belongs in the semantic fingerprint: two
+    // equivalent MCAP reconstructions can differ in summary bytes and runtime.
+    let body = json!({
+        "schema": report.schema,
+        "classification": report.classification,
+        "tool_confirmed_physical_measurement": report.tool_confirmed_physical_measurement,
+        "robot_id": report.robot_id,
+        "task_id": report.task_id,
+        "condition_id": report.condition_id,
+        "recording_class": report.recording_class,
+        "config_sha256": report.config_sha256,
+        "exit_class": report.exit_class,
+        "inspection": inspection,
+        "fingerprints": report.fingerprints,
+        "checks": checks,
+        "limits": limits,
+    });
+    canonical_json_sha256(body)
+}
+
+fn compare_evidence_hash(report: &CompareReport) -> Result<String, RegError> {
+    let baseline_evidence_sha256 = evidence_hash(&report.baseline)?;
+    let candidate_evidence_sha256 = evidence_hash(&report.candidate)?;
+    let mut findings = report.findings.clone();
+    sort_findings(&mut findings);
+    let mut observations = report.observations.clone();
+    observations.sort_by(|left, right| {
+        (
+            &left.subject,
+            &left.name,
+            canonical_json_string(&left.value),
+        )
+            .cmp(&(
+                &right.subject,
+                &right.name,
+                canonical_json_string(&right.value),
+            ))
+    });
+    let mut limitations = report.limitations.clone();
+    limitations.sort();
+
+    // Exact baseline and candidate file identities remain in their dedicated
+    // SHA-256 fields. This digest binds the comparison to each semantic report.
+    let body = json!({
+        "schema": report.schema,
+        "classification": report.classification,
+        "tool_confirmed_physical_measurement": report.tool_confirmed_physical_measurement,
+        "task_id": report.task_id,
+        "condition_id": report.condition_id,
+        "alignment": report.alignment,
+        "config_sha256": report.config_sha256,
+        "exit_class": report.exit_class,
+        "baseline_evidence_sha256": baseline_evidence_sha256,
+        "candidate_evidence_sha256": candidate_evidence_sha256,
+        "findings": findings,
+        "observations": observations,
+        "limitations": limitations,
+    });
+    canonical_json_sha256(body)
+}
+
+fn canonical_json_value(value: Value) -> Value {
+    match value {
+        Value::Array(values) => {
+            Value::Array(values.into_iter().map(canonical_json_value).collect())
+        }
+        Value::Object(object) => {
+            let mut entries = object.into_iter().collect::<Vec<_>>();
+            entries.sort_by(|left, right| left.0.cmp(&right.0));
+            let mut sorted = serde_json::Map::new();
+            for (key, value) in entries {
+                sorted.insert(key, canonical_json_value(value));
+            }
+            Value::Object(sorted)
+        }
+        value => value,
+    }
+}
+
+fn canonical_json_string(value: &Value) -> String {
+    serde_json::to_string(&canonical_json_value(value.clone()))
+        .expect("serde_json::Value always serializes")
+}
+
+fn canonical_json_sha256(value: Value) -> Result<String, RegError> {
+    let canonical = canonical_json_value(value);
+    sha256_bytes(&serde_json::to_vec(&canonical).map_err(|err| RegError(err.to_string()))?)
 }
 
 pub fn sha256_file(path: &Path) -> Result<String, RegError> {
@@ -1068,7 +1225,7 @@ mod exit_tests {
         }
     }
 
-    fn compare(findings: Vec<Finding>, limitations: Vec<&str>) -> CompareReport {
+    pub(super) fn compare(findings: Vec<Finding>, limitations: Vec<&str>) -> CompareReport {
         let empty = Report {
             schema: String::new(),
             classification: String::new(),
@@ -1309,5 +1466,229 @@ mod exit_tests {
         assert!(text.contains("checks_incomplete"));
         assert!(text.contains("not a completed check"));
         assert!(!text.contains("the check finished"));
+    }
+}
+
+#[cfg(test)]
+mod evidence_fingerprint_tests {
+    use super::*;
+    use realityos_ros2::native::{ChannelInspection, ChannelSupport, HeaderClockSummary};
+
+    fn channel(id: u16, topic: &str) -> ChannelInspection {
+        ChannelInspection {
+            id,
+            topic: topic.into(),
+            schema_name: "example/Signal".into(),
+            schema_encoding: "ros2msg".into(),
+            message_encoding: "cdr".into(),
+            message_count: Some(1),
+            schema_text_bytes: 12,
+            support: ChannelSupport {
+                status: "decoded".into(),
+                kind: Some("signal".into()),
+                unsupported_fields: Vec::new(),
+                notes: Vec::new(),
+            },
+        }
+    }
+
+    fn header_clock(topic: &str, median_ns: i64) -> HeaderClockSummary {
+        HeaderClockSummary {
+            topic: topic.into(),
+            schema_name: "example/Signal".into(),
+            header_reads: 1,
+            header_unreadable: 0,
+            frame_id: "sensor_frame".into(),
+            min_header_minus_log_ns: Some(median_ns),
+            median_header_minus_log_ns: Some(median_ns),
+            max_header_minus_log_ns: Some(median_ns),
+            note: "header is not verified capture time".into(),
+        }
+    }
+
+    fn report() -> Report {
+        let mut report = super::exit_tests::compare(Vec::new(), Vec::new()).baseline;
+        report.schema = REPORT_SCHEMA.into();
+        report.classification = "offline_recorded_data_check".into();
+        report.robot_id = "robot-a".into();
+        report.task_id = "task-a".into();
+        report.condition_id = "condition-a".into();
+        report.recording_class = "recorded".into();
+        report.recording_sha256 = "11".repeat(32);
+        report.config_sha256 = "22".repeat(32);
+        report.exit_class = "checks_incomplete".into();
+        report.inspection.channels = vec![channel(1, "/joint_states"), channel(2, "/camera")];
+        report.inspection.compression = vec!["zstd".into(), "lz4".into()];
+        report.inspection.notes = vec!["summary note b".into(), "summary note a".into()];
+        report.inspection.header_clocks = vec![
+            header_clock("/joint_states", -10),
+            header_clock("/camera", -20),
+        ];
+        report.fingerprints = json!({"/joint_states": {"sample_count": 1}})
+            .as_object()
+            .expect("fingerprint map")
+            .clone();
+        report.limits = vec!["not physical validation".into()];
+        report
+    }
+
+    fn compare_report() -> CompareReport {
+        let mut baseline = report();
+        baseline.evidence_sha256 = evidence_hash(&baseline).expect("baseline fingerprint");
+        let mut candidate = report();
+        candidate.condition_id = "candidate".into();
+        candidate.evidence_sha256 = evidence_hash(&candidate).expect("candidate fingerprint");
+        let mut comparison = super::exit_tests::compare(Vec::new(), Vec::new());
+        comparison.schema = COMPARE_SCHEMA.into();
+        comparison.classification = "offline_recorded_data_comparison".into();
+        comparison.task_id = "task-a".into();
+        comparison.condition_id = "condition-a".into();
+        comparison.alignment = "same_task_condition".into();
+        comparison.baseline_sha256 = baseline.recording_sha256.clone();
+        comparison.candidate_sha256 = candidate.recording_sha256.clone();
+        comparison.config_sha256 = baseline.config_sha256.clone();
+        comparison.exit_class = "checks_incomplete".into();
+        comparison.limitations = vec!["not physical validation".into()];
+        comparison.baseline = baseline;
+        comparison.candidate = candidate;
+        comparison
+    }
+
+    fn check_report(summary: &str) -> CheckReport {
+        CheckReport {
+            id: "joint_position_limit".into(),
+            inputs: vec!["/joint_states".into()],
+            assumptions: vec!["configured units are correct".into()],
+            applicability: "applicable".into(),
+            applicability_reason: "the configured joint was present".into(),
+            threshold_source: "operator configuration".into(),
+            findings: vec![Finding {
+                kind: "requirement_violation".into(),
+                severity: "fail".into(),
+                timestamp_ns: Some(10),
+                subject: "joint-1".into(),
+                requirement_id: "joint-1-upper-limit".into(),
+                summary: summary.into(),
+                evidence: json!({"position_rad": 1.2}),
+            }],
+            observations: Vec::new(),
+            limitations: Vec::new(),
+            reproduction: "realityos-shadow check RECORDING --config CONFIG".into(),
+        }
+    }
+
+    #[test]
+    fn semantic_fingerprint_covers_header_clock_observations() {
+        let original = report();
+        let mut changed = report();
+        changed.inspection.header_clocks[1].median_header_minus_log_ns = Some(-21);
+
+        assert_ne!(
+            evidence_hash(&original).expect("original fingerprint"),
+            evidence_hash(&changed).expect("changed fingerprint")
+        );
+    }
+
+    #[test]
+    fn semantic_fingerprint_is_distinct_from_recording_bytes_and_run_timing() {
+        let original = report();
+        let mut reconstructed = report();
+        reconstructed.recording_sha256 = "33".repeat(32);
+        reconstructed.timing.wall_time_ms = 92;
+        reconstructed.timing.bytes_read = 8192;
+        reconstructed.timing.file_bytes = 2048;
+
+        assert_ne!(original.recording_sha256, reconstructed.recording_sha256);
+        assert_eq!(
+            evidence_hash(&original).expect("original fingerprint"),
+            evidence_hash(&reconstructed).expect("reconstructed fingerprint")
+        );
+    }
+
+    #[test]
+    fn semantic_fingerprint_ignores_summary_collection_order() {
+        let original = report();
+        let mut reordered = report();
+        reordered.inspection.channels.reverse();
+        reordered.inspection.header_clocks.reverse();
+        reordered.inspection.compression.reverse();
+        reordered.inspection.notes.reverse();
+
+        assert_eq!(
+            evidence_hash(&original).expect("original fingerprint"),
+            evidence_hash(&reordered).expect("reordered fingerprint")
+        );
+    }
+
+    #[test]
+    fn semantic_fingerprint_covers_declared_config_and_report_identity() {
+        let original = report();
+        let mut changed = report();
+        changed.config_sha256 = "44".repeat(32);
+        assert_ne!(
+            evidence_hash(&original).expect("original fingerprint"),
+            evidence_hash(&changed).expect("config fingerprint")
+        );
+
+        changed = report();
+        changed.robot_id = "robot-b".into();
+        assert_ne!(
+            evidence_hash(&original).expect("original fingerprint"),
+            evidence_hash(&changed).expect("identity fingerprint")
+        );
+    }
+
+    #[test]
+    fn semantic_fingerprint_covers_check_results() {
+        let mut original = report();
+        original.checks = vec![check_report("joint exceeded configured upper limit")];
+        let mut changed = report();
+        changed.checks = vec![check_report("joint exceeded a different configured limit")];
+
+        assert_ne!(
+            evidence_hash(&original).expect("original check fingerprint"),
+            evidence_hash(&changed).expect("changed check fingerprint")
+        );
+    }
+
+    #[test]
+    fn comparison_fingerprint_separates_source_bytes_from_semantic_reports() {
+        let original = compare_report();
+        let mut reconstructed = compare_report();
+        reconstructed.baseline_sha256 = "55".repeat(32);
+        reconstructed.candidate_sha256 = "66".repeat(32);
+        reconstructed.baseline.recording_sha256 = reconstructed.baseline_sha256.clone();
+        reconstructed.candidate.recording_sha256 = reconstructed.candidate_sha256.clone();
+
+        assert_eq!(
+            compare_evidence_hash(&original).expect("original comparison fingerprint"),
+            compare_evidence_hash(&reconstructed).expect("reconstructed comparison fingerprint")
+        );
+    }
+
+    #[test]
+    fn comparison_fingerprint_binds_nested_header_observations_and_findings() {
+        let original = compare_report();
+        let mut changed_header = compare_report();
+        changed_header.baseline.inspection.header_clocks[0].median_header_minus_log_ns = Some(-11);
+        assert_ne!(
+            compare_evidence_hash(&original).expect("original comparison fingerprint"),
+            compare_evidence_hash(&changed_header).expect("header comparison fingerprint")
+        );
+
+        let mut changed_finding = compare_report();
+        changed_finding.findings.push(Finding {
+            kind: "position_delta".into(),
+            severity: "observation".into(),
+            timestamp_ns: Some(3),
+            subject: "joint-a".into(),
+            requirement_id: "position-limit".into(),
+            summary: "baseline and candidate differ".into(),
+            evidence: json!({"delta": 0.1}),
+        });
+        assert_ne!(
+            compare_evidence_hash(&original).expect("original comparison fingerprint"),
+            compare_evidence_hash(&changed_finding).expect("finding comparison fingerprint")
+        );
     }
 }

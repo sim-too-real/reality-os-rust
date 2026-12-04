@@ -38,7 +38,16 @@ realityos-shadow check RECORDING --config CONFIG --out DIR --strict
 
 `CONFIG` is `realityos.regression_config/v1`. The operator sets units, joint identities and types, frames, gravity, the clock domain, command-to-observation relationships, robot and component identities, and operating limits. A topic name is not a force direction, an effort unit, or proof that a check applies.
 
-`DIR/REGRESSION_REPORT.json` is `realityos.regression_report/v1`. `DIR/REGRESSION_REPORT.md` is the same report for a person. The evidence hash covers the recording hash, the config hash, the checks, and the joint fingerprints. It does not cover wall time.
+`DIR/REGRESSION_REPORT.json` is `realityos.regression_report/v2`. `DIR/REGRESSION_REPORT.md` is the same report for a person.
+
+The report keeps byte identity separate from its semantic fingerprint:
+
+- `recording_sha256` hashes the exact input recording bytes. Reconstructed MCAP files can have different byte hashes because summary schema and channel records may be emitted in different orders.
+- `config_sha256` hashes the parsed regression configuration serialized by the tool.
+- `evidence_sha256` hashes the canonical semantic report projection: schema, classification, physical-measurement flag, robot/task/condition and recording class, config hash, exit class, the complete inspection (including channel details and header-clock summaries), decoded signal fingerprints, checks, and limits. Channel/header collections and other set-like inspection arrays are sorted before hashing.
+- `evidence_sha256` excludes the raw `recording_sha256`, per-run timing, and itself. The raw file hash stays visible beside it. The fingerprint describes reported content; it is not independent proof of truth or authenticity.
+
+`realityos.regression_compare/v2` uses a semantic comparison fingerprint over both nested semantic report fingerprints, the comparison configuration and alignment, findings, observations, limitations, and comparison identity. Exact baseline and candidate file hashes remain separate fields. Neither fingerprint is a hash of the emitted JSON file; hash that file separately when byte identity is needed.
 
 Exit status:
 
