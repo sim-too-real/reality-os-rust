@@ -13,6 +13,11 @@ use realityos_ros2::native::{
     read_bytes, read_path, write_bag, BagCompression, OutgoingMessage, COMPRESSED_IMAGE_SCHEMA,
     JOINT_STATE_SCHEMA,
 };
+use realityos_verify::lerobot_v3::{
+    attach_baseline as attach_lerobot_baseline, check_path as check_lerobot_path,
+    exit_status as lerobot_exit_status, load_config as load_lerobot_config,
+    render_markdown as render_lerobot,
+};
 use realityos_verify::regression::{
     check_path, compare_exit_status, compare_paths, finalize_cli_report, load_config,
     render_compare_markdown, render_markdown as render_regression, sha256_file,
@@ -41,6 +46,7 @@ fn main() -> ExitCode {
             Ok(0)
         }
         "batch" => cmd_batch(&args),
+        "check-lerobot" => cmd_check_lerobot(&args),
         "adapt-state-rows" => cmd_adapt_state_rows(&args).map(|()| 0),
         "pack-frozen" => cmd_pack_frozen(&args).map(|()| 0),
         "pack-synthetic" => cmd_pack_synthetic(&args).map(|()| 0),
@@ -69,6 +75,7 @@ usage:
   realityos-shadow compare BASELINE CANDIDATE --config FILE [--out DIR] [--strict]
   realityos-shadow version
   realityos-shadow batch DATASET --config FILE [--out DIR] [--strict]
+  realityos-shadow check-lerobot DATASET --config FILE [--baseline REPORT.json] [--out DIR] [--strict]
   realityos-shadow adapt-state-rows ROWS.json --out FILE.mcap
   realityos-shadow bench-scale --out DIR
   realityos-shadow check --mcap FILE --requirements FILE --out DIR
@@ -84,6 +91,35 @@ Exit 5: --strict and a requested check is unavailable or inconclusive.
 An anomaly does not by itself select exit 3.
 A legacy check, pack, or bench error is a tool error and exits 4."
     );
+}
+
+fn cmd_check_lerobot(args: &[String]) -> Result<u8, String> {
+    let dataset = positional(args, 0, "DATASET")?;
+    let config_path = flag(args, "--config")?;
+    let config = load_lerobot_config(Path::new(&config_path))?;
+    let mut report = check_lerobot_path(Path::new(&dataset), &config)?;
+    if let Some(baseline) = optional(args, "--baseline") {
+        attach_lerobot_baseline(&mut report, Path::new(&baseline))?;
+    }
+    let strict = args.iter().any(|arg| arg == "--strict");
+    let code = lerobot_exit_status(&report, strict);
+    let markdown = render_lerobot(&report);
+    write_product(
+        optional(args, "--out").as_deref(),
+        "LEROBOT_REPORT.json",
+        "LEROBOT_REPORT.md",
+        &report,
+        &markdown,
+    )?;
+    println!(
+        "exit_code={code} dataset_version={} episodes={} selected={} semantic_fingerprint={} wall_ms={}",
+        report.dataset_version,
+        report.episode_count,
+        report.episodes.len(),
+        report.semantic_fingerprint,
+        report.timing.wall_time_ms
+    );
+    Ok(code)
 }
 
 fn cmd_inspect(args: &[String]) -> Result<u8, String> {

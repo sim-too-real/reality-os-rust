@@ -1,0 +1,403 @@
+{
+  "cases": [
+    {
+      "expected": "clean",
+      "injection": "none",
+      "python": {
+        "detected": false,
+        "findings": [],
+        "outcome_label_counts": {
+          "False": 25650
+        },
+        "peak_rss_bytes_sampled": 114167808,
+        "target_defect_detected": false,
+        "wall_ms_external": 1226.0785999969812
+      },
+      "rust": {
+        "baseline_status": null,
+        "evidence_sha256": "88b68d9a8228d9c128c73185e87865c150b4860458afe3c2cba2523fb53d6692",
+        "exit_code": 0,
+        "findings": [],
+        "outcome_label_counts": {
+          "next.success": {
+            "false": 25650
+          }
+        },
+        "peak_rss_bytes_sampled": 17870848,
+        "semantic_fingerprint": "d8c7c52a647b0613183232869ae29f470d85cfb480a9fac4e07017e54b0f2f10",
+        "source_file_bytes": 783238,
+        "target_defect_detected": false,
+        "video_files_read": 0,
+        "wall_ms_external": 552.4629999999888,
+        "wall_ms_reported": 404
+      }
+    },
+    {
+      "expected": "detected",
+      "injection": "duplicate_timestamp",
+      "python": {
+        "detected": true,
+        "findings": [
+          "timestamp_order:0"
+        ],
+        "outcome_label_counts": {
+          "False": 25650
+        },
+        "peak_rss_bytes_sampled": 113102848,
+        "target_defect_detected": true,
+        "wall_ms_external": 1209.6839000005275
+      },
+      "rust": {
+        "baseline_status": "changed",
+        "evidence_sha256": "3962cd07e9069433006ae8617207baa84ce6f1280c14c89f351aab4ec4da126d",
+        "exit_code": 3,
+        "findings": [
+          "approved_baseline_comparison",
+          "timestamp_order"
+        ],
+        "outcome_label_counts": {
+          "next.success": {
+            "false": 25650
+          }
+        },
+        "peak_rss_bytes_sampled": 26157056,
+        "semantic_fingerprint": "08057fdfd016393db191b1670f11e85c20ecf41063a82b50ed1515cac25440fd",
+        "source_file_bytes": 708363,
+        "target_defect_detected": true,
+        "video_files_read": 0,
+        "wall_ms_external": 617.5049999874318,
+        "wall_ms_reported": 384
+      }
+    },
+    {
+      "expected": "detected",
+      "injection": "nonfinite_action",
+      "python": {
+        "detected": true,
+        "findings": [
+          "numeric_validity:action:0"
+        ],
+        "outcome_label_counts": {
+          "False": 25650
+        },
+        "peak_rss_bytes_sampled": 113184768,
+        "target_defect_detected": true,
+        "wall_ms_external": 1294.0056000079494
+      },
+      "rust": {
+        "baseline_status": "changed",
+        "evidence_sha256": "d56a7c26fa09e84862e15cee7dcb6db395f59c0f0e68157ca161d5534b4e7756",
+        "exit_code": 3,
+        "findings": [
+          "approved_baseline_comparison",
+          "numeric_validity:action"
+        ],
+        "outcome_label_counts": {
+          "next.success": {
+            "false": 25650
+          }
+        },
+        "peak_rss_bytes_sampled": 26161152,
+        "semantic_fingerprint": "996bfebf639e21c43e5dede5b47aa47ab8f68688b44286c3eea8e965dc73374d",
+        "source_file_bytes": 708363,
+        "target_defect_detected": true,
+        "video_files_read": 0,
+        "wall_ms_external": 615.1778000057675,
+        "wall_ms_reported": 387
+      }
+    },
+    {
+      "expected": "detected",
+      "injection": "missing_action",
+      "python": {
+        "detected": true,
+        "findings": [
+          "missing_required_feature:action",
+          "numeric_validity:action:0",
+          "numeric_validity:action:1",
+          "numeric_validity:action:10",
+          "numeric_validity:action:100",
+          "numeric_validity:action:101",
+          "numeric_validity:action:102",
+          "numeric_validity:action:103",
+          "numeric_validity:action:104",
+          "numeric_validity:action:105",
+          "numeric_validity:action:106",
+          "numeric_validity:action:107",
+          "numeric_validity:action:108",
+          "numeric_validity:action:109",
+          "numeric_validity:action:11",
+          "numeric_validity:action:110",
+          "numeric_validity:action:111",
+          "numeric_validity:action:112",
+          "numeric_validity:action:113",
+          "numeric_validity:action:114",
+          "numeric_validity:action:115",
+          "numeric_validity:action:116",
+          "numeric_validity:action:117",
+          "numeric_validity:action:118",
+          "numeric_validity:action:119",
+          "numeric_validity:action:12",
+          "numeric_validity:action:120",
+          "numeric_validity:action:121",
+          "numeric_validity:action:122",
+          "numeric_validity:action:123",
+          "numeric_validity:action:124",
+          "numeric_validity:action:125",
+          "numeric_validity:action:126",
+          "numeric_validity:action:127",
+          "numeric_validity:action:128",
+          "numeric_validity:action:129",
+          "numeric_validity:action:13",
+          "numeric_validity:action:130",
+          "numeric_validity:action:131",
+          "numeric_validity:action:132",
+          "numeric_validity:action:133",
+          "numeric_validity:action:134",
+          "numeric_validity:action:135",
+          "numeric_validity:action:136",
+          "numeric_validity:action:137",
+          "numeric_validity:action:138",
+          "numeric_validity:action:139",
+          "numeric_validity:action:14",
+          "numeric_validity:action:140",
+          "numeric_validity:action:141",
+          "numeric_validity:action:142",
+          "numeric_validity:action:143",
+          "numeric_validity:action:144",
+          "numeric_validity:action:145",
+          "numeric_validity:action:146",
+          "numeric_validity:action:147",
+          "numeric_validity:action:148",
+          "numeric_validity:action:149",
+          "numeric_validity:action:15",
+          "numeric_validity:action:150",
+          "numeric_validity:action:151",
+          "numeric_validity:action:152",
+          "numeric_validity:action:153",
+          "numeric_validity:action:154",
+          "numeric_validity:action:155",
+          "numeric_validity:action:156",
+          "numeric_validity:action:157",
+          "numeric_validity:action:158",
+          "numeric_validity:action:159",
+          "numeric_validity:action:16",
+          "numeric_validity:action:160",
+          "numeric_validity:action:161",
+          "numeric_validity:action:162",
+          "numeric_validity:action:163",
+          "numeric_validity:action:164",
+          "numeric_validity:action:165",
+          "numeric_validity:action:166",
+          "numeric_validity:action:167",
+          "numeric_validity:action:168",
+          "numeric_validity:action:169",
+          "numeric_validity:action:17",
+          "numeric_validity:action:170",
+          "numeric_validity:action:171",
+          "numeric_validity:action:172",
+          "numeric_validity:action:173",
+          "numeric_validity:action:174",
+          "numeric_validity:action:175",
+          "numeric_validity:action:176",
+          "numeric_validity:action:177",
+          "numeric_validity:action:178",
+          "numeric_validity:action:179",
+          "numeric_validity:action:18",
+          "numeric_validity:action:180",
+          "numeric_validity:action:181",
+          "numeric_validity:action:182",
+          "numeric_validity:action:183",
+          "numeric_validity:action:184",
+          "numeric_validity:action:185",
+          "numeric_validity:action:186",
+          "numeric_validity:action:187",
+          "numeric_validity:action:188",
+          "numeric_validity:action:189",
+          "numeric_validity:action:19",
+          "numeric_validity:action:190",
+          "numeric_validity:action:191",
+          "numeric_validity:action:192",
+          "numeric_validity:action:193",
+          "numeric_validity:action:194",
+          "numeric_validity:action:195",
+          "numeric_validity:action:196",
+          "numeric_validity:action:197",
+          "numeric_validity:action:198",
+          "numeric_validity:action:199",
+          "numeric_validity:action:2",
+          "numeric_validity:action:20",
+          "numeric_validity:action:200",
+          "numeric_validity:action:201",
+          "numeric_validity:action:202",
+          "numeric_validity:action:203",
+          "numeric_validity:action:204",
+          "numeric_validity:action:205",
+          "numeric_validity:action:21",
+          "numeric_validity:action:22",
+          "numeric_validity:action:23",
+          "numeric_validity:action:24",
+          "numeric_validity:action:25",
+          "numeric_validity:action:26",
+          "numeric_validity:action:27",
+          "numeric_validity:action:28",
+          "numeric_validity:action:29",
+          "numeric_validity:action:3",
+          "numeric_validity:action:30",
+          "numeric_validity:action:31",
+          "numeric_validity:action:32",
+          "numeric_validity:action:33",
+          "numeric_validity:action:34",
+          "numeric_validity:action:35",
+          "numeric_validity:action:36",
+          "numeric_validity:action:37",
+          "numeric_validity:action:38",
+          "numeric_validity:action:39",
+          "numeric_validity:action:4",
+          "numeric_validity:action:40",
+          "numeric_validity:action:41",
+          "numeric_validity:action:42",
+          "numeric_validity:action:43",
+          "numeric_validity:action:44",
+          "numeric_validity:action:45",
+          "numeric_validity:action:46",
+          "numeric_validity:action:47",
+          "numeric_validity:action:48",
+          "numeric_validity:action:49",
+          "numeric_validity:action:5",
+          "numeric_validity:action:50",
+          "numeric_validity:action:51",
+          "numeric_validity:action:52",
+          "numeric_validity:action:53",
+          "numeric_validity:action:54",
+          "numeric_validity:action:55",
+          "numeric_validity:action:56",
+          "numeric_validity:action:57",
+          "numeric_validity:action:58",
+          "numeric_validity:action:59",
+          "numeric_validity:action:6",
+          "numeric_validity:action:60",
+          "numeric_validity:action:61",
+          "numeric_validity:action:62",
+          "numeric_validity:action:63",
+          "numeric_validity:action:64",
+          "numeric_validity:action:65",
+          "numeric_validity:action:66",
+          "numeric_validity:action:67",
+          "numeric_validity:action:68",
+          "numeric_validity:action:69",
+          "numeric_validity:action:7",
+          "numeric_validity:action:70",
+          "numeric_validity:action:71",
+          "numeric_validity:action:72",
+          "numeric_validity:action:73",
+          "numeric_validity:action:74",
+          "numeric_validity:action:75",
+          "numeric_validity:action:76",
+          "numeric_validity:action:77",
+          "numeric_validity:action:78",
+          "numeric_validity:action:79",
+          "numeric_validity:action:8",
+          "numeric_validity:action:80",
+          "numeric_validity:action:81",
+          "numeric_validity:action:82",
+          "numeric_validity:action:83",
+          "numeric_validity:action:84",
+          "numeric_validity:action:85",
+          "numeric_validity:action:86",
+          "numeric_validity:action:87",
+          "numeric_validity:action:88",
+          "numeric_validity:action:89",
+          "numeric_validity:action:9",
+          "numeric_validity:action:90",
+          "numeric_validity:action:91",
+          "numeric_validity:action:92",
+          "numeric_validity:action:93",
+          "numeric_validity:action:94",
+          "numeric_validity:action:95",
+          "numeric_validity:action:96",
+          "numeric_validity:action:97",
+          "numeric_validity:action:98",
+          "numeric_validity:action:99"
+        ],
+        "outcome_label_counts": {
+          "False": 25650
+        },
+        "peak_rss_bytes_sampled": 106098688,
+        "target_defect_detected": true,
+        "wall_ms_external": 1162.0456999953603
+      },
+      "rust": {
+        "baseline_status": "changed",
+        "evidence_sha256": "7137351b8125ae1b3878d88452945e0b532ae2efd4d9d6f981b5b920a1248fad",
+        "exit_code": 3,
+        "findings": [
+          "approved_baseline_comparison",
+          "numeric_validity:action"
+        ],
+        "outcome_label_counts": {
+          "next.success": {
+            "false": 25650
+          }
+        },
+        "peak_rss_bytes_sampled": 23519232,
+        "semantic_fingerprint": "c478af16a68c83a8af7c67f93563a15fd5e1a238202729fe03698ebadb025fb6",
+        "source_file_bytes": 647762,
+        "target_defect_detected": true,
+        "video_files_read": 0,
+        "wall_ms_external": 564.5261000026949,
+        "wall_ms_reported": 322
+      }
+    }
+  ],
+  "checks": [
+    "episode metadata counts and global row boundaries",
+    "configured required state and action presence",
+    "finite state and action values",
+    "strict per-episode timestamp ordering",
+    "task success labels are counted as annotations only",
+    "exact comparison with the selected baseline report"
+  ],
+  "controlled_injections": {
+    "abstentions": 0,
+    "cases": 3,
+    "clean_false_positive": false,
+    "clean_source_python_detected": false,
+    "clean_source_rust_exit_code": 0,
+    "coverage_scope": [
+      "duplicate or decreasing timestamp",
+      "non-finite action value",
+      "missing required action column"
+    ],
+    "false_negatives": 0,
+    "python_rust_target_agreement": 3,
+    "true_positives": 3
+  },
+  "dataset": {
+    "codebase_version": "v3.0",
+    "downloaded_files": [
+      "meta/info.json",
+      "meta/episodes/chunk-000/file-000.parquet",
+      "data/chunk-000/file-000.parquet"
+    ],
+    "episodes": 206,
+    "frames": 25650,
+    "license": "MIT (dataset page metadata)",
+    "repo_id": "lerobot/pusht",
+    "revision": "7628202a2180972f291ba1bc6723834921e72c19",
+    "source_sha256": {
+      "data/chunk-000/file-000.parquet": "9abc0431f12d10c33b5b37b1bf1e6e557c8ae1c8c29fb86658969e48fcbbbf01",
+      "meta/episodes/chunk-000/file-000.parquet": "bc1226f33d3d1635ec1954f9942073709be8e106fde5f4f16b9d52edc4e0ebc4",
+      "meta/info.json": "0b46becc21ad92b117da1e95daf44110bb21d0bde75638b4ad167c8ccd959d38"
+    },
+    "video_files_downloaded": 0
+  },
+  "limitations": [
+    "One public simulated robotics dataset and three controlled mutations do not estimate performance on arbitrary real-world defects.",
+    "The public source has no calibrated physical-unit declarations for its state/action features; no physical limits were applied.",
+    "Peak RSS is sampled every 10 ms and may miss short-lived maxima.",
+    "Python reference and Rust checker implement the same declared checks independently; agreement is not independent physical truth.",
+    "A changed baseline is a review signal, not proof of physical failure."
+  ],
+  "schema": "simtooreal.lerobot_v3_benchmark/v1"
+}

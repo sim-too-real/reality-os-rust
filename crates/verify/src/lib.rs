@@ -21,6 +21,7 @@ pub mod gravity_oracle;
 pub mod held_out;
 pub mod honesty;
 pub mod ik_residual_ablation;
+pub mod lerobot_v3;
 pub mod manipulation;
 pub mod manipulation_benchmark;
 pub mod manipulation_holdout;

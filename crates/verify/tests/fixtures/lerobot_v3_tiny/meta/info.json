@@ -1,0 +1,56 @@
+{
+  "codebase_version": "v3.0",
+  "robot_type": "controlled-fixture",
+  "fps": 10,
+  "total_episodes": 2,
+  "total_frames": 5,
+  "total_tasks": 1,
+  "chunks_size": 1000,
+  "data_files_size_in_mb": 100,
+  "video_files_size_in_mb": 100,
+  "data_path": "data/chunk-{chunk_index:03d}/file-{file_index:03d}.parquet",
+  "video_path": "videos/{video_key}/chunk-{chunk_index:03d}/file-{file_index:03d}.mp4",
+  "features": {
+    "observation.state": {
+      "dtype": "float32",
+      "shape": [
+        2
+      ],
+      "names": [
+        "joint_1",
+        "joint_2"
+      ]
+    },
+    "action": {
+      "dtype": "float32",
+      "shape": [
+        2
+      ],
+      "names": [
+        "joint_1",
+        "joint_2"
+      ]
+    },
+    "timestamp": {
+      "dtype": "float32",
+      "shape": []
+    },
+    "episode_index": {
+      "dtype": "int64",
+      "shape": []
+    },
+    "index": {
+      "dtype": "int64",
+      "shape": []
+    },
+    "task_index": {
+      "dtype": "int64",
+      "shape": []
+    },
+    "next.success": {
+      "dtype": "bool",
+      "shape": [],
+      "names": null
+    }
+  }
+}
