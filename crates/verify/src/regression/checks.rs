@@ -6593,6 +6593,7 @@ mod tests {
             recording_sha256: "aa".into(),
             config_sha256: "bb".into(),
             evidence_sha256: "cc".into(),
+            fingerprint_scope: super::super::report_fingerprint_scope(),
             exit_class: "completed_no_requirement_violation".into(),
             inspection: realityos_ros2::native::Inspection {
                 profile: String::new(),

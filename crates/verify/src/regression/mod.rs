@@ -17,6 +17,65 @@ pub use checks::{joint_position_fingerprint, pose_array_fingerprint, run_checks}
 pub const SCHEMA: &str = "realityos.regression_config/v1";
 pub const REPORT_SCHEMA: &str = "realityos.regression_report/v2";
 pub const COMPARE_SCHEMA: &str = "realityos.regression_compare/v2";
+const REPORT_FINGERPRINT_SCOPE: &[&str] = &[
+    "schema",
+    "classification",
+    "tool_confirmed_physical_measurement",
+    "robot_id",
+    "task_id",
+    "condition_id",
+    "recording_class",
+    "config_sha256",
+    "exit_class",
+    "inspection.profile",
+    "inspection.library",
+    "inspection.summary_present",
+    "inspection.start_time_ns",
+    "inspection.end_time_ns",
+    "inspection.duration_ns",
+    "inspection.message_count",
+    "inspection.chunk_count",
+    "inspection.max_uncompressed_chunk_bytes",
+    "inspection.max_compressed_chunk_bytes",
+    "inspection.channels",
+    "inspection.header_clocks",
+    "inspection.compression",
+    "inspection.notes",
+    "fingerprints",
+    "checks",
+    "limits",
+    "fingerprint_scope",
+];
+const COMPARE_FINGERPRINT_SCOPE: &[&str] = &[
+    "schema",
+    "classification",
+    "tool_confirmed_physical_measurement",
+    "task_id",
+    "condition_id",
+    "alignment",
+    "config_sha256",
+    "exit_class",
+    "baseline.evidence_sha256",
+    "candidate.evidence_sha256",
+    "findings",
+    "observations",
+    "limitations",
+    "fingerprint_scope",
+];
+
+fn report_fingerprint_scope() -> Vec<String> {
+    REPORT_FINGERPRINT_SCOPE
+        .iter()
+        .map(|field| (*field).to_string())
+        .collect()
+}
+
+fn compare_fingerprint_scope() -> Vec<String> {
+    COMPARE_FINGERPRINT_SCOPE
+        .iter()
+        .map(|field| (*field).to_string())
+        .collect()
+}
 
 #[derive(Debug)]
 pub struct RegError(pub String);
@@ -410,6 +469,9 @@ pub struct Report {
     pub recording_sha256: String,
     pub config_sha256: String,
     pub evidence_sha256: String,
+    /// Fields covered by `evidence_sha256`. Raw source bytes and run timing are separate.
+    #[serde(default = "report_fingerprint_scope")]
+    pub fingerprint_scope: Vec<String>,
     pub exit_class: String,
     pub inspection: Inspection,
     pub fingerprints: serde_json::Map<String, Value>,
@@ -430,6 +492,9 @@ pub struct CompareReport {
     pub candidate_sha256: String,
     pub config_sha256: String,
     pub evidence_sha256: String,
+    /// Fields covered by the comparison `evidence_sha256`.
+    #[serde(default = "compare_fingerprint_scope")]
+    pub fingerprint_scope: Vec<String>,
     pub exit_class: String,
     pub findings: Vec<Finding>,
     pub observations: Vec<Observation>,
@@ -584,6 +649,7 @@ pub fn check_path(path: &Path, config: &Config) -> Result<Report, RegError> {
         recording_sha256,
         config_sha256,
         evidence_sha256: String::new(),
+        fingerprint_scope: report_fingerprint_scope(),
         exit_class: String::new(),
         inspection: read.inspection,
         fingerprints,
@@ -635,6 +701,7 @@ pub fn compare_paths(
         candidate_sha256: candidate_report.recording_sha256.clone(),
         config_sha256: baseline_report.config_sha256.clone(),
         evidence_sha256: String::new(),
+        fingerprint_scope: compare_fingerprint_scope(),
         exit_class: compare_exit_class(&findings, &observations),
         findings,
         observations,
@@ -928,6 +995,7 @@ fn evidence_hash(report: &Report) -> Result<String, RegError> {
         "fingerprints": report.fingerprints,
         "checks": checks,
         "limits": limits,
+        "fingerprint_scope": report.fingerprint_scope,
     });
     canonical_json_sha256(body)
 }
@@ -969,6 +1037,7 @@ fn compare_evidence_hash(report: &CompareReport) -> Result<String, RegError> {
         "findings": findings,
         "observations": observations,
         "limitations": limitations,
+        "fingerprint_scope": report.fingerprint_scope,
     });
     canonical_json_sha256(body)
 }
@@ -1043,7 +1112,7 @@ pub fn render_markdown(report: &Report) -> String {
     }
     text.push_str("## Recording\n\n");
     text.push_str(&format!(
-        "- SHA-256: `{}`\n- Config SHA-256: `{}`\n- Evidence SHA-256: `{}`\n- Profile `{}`, library `{}`\n- Duration ns: `{}`\n- Chunks: {}, compression `{}`, chunk filter used: {}\n- Bytes read from chunks or linear scan: {}, file bytes: {}\n- Max chunk request: {} bytes, max uncompressed chunk selected for read: {} bytes\n- Wall time: {} ms, messages decoded: {}\n\n",
+        "- Recording SHA-256 (source bytes): `{}`\n- Config SHA-256: `{}`\n- Evidence SHA-256 (canonical semantic report fingerprint): `{}`\n- Fingerprint scope: the JSON `fingerprint_scope` field\n- Profile `{}`, library `{}`\n- Duration ns: `{}`\n- Chunks: {}, compression `{}`, chunk filter used: {}\n- Bytes read from chunks or linear scan: {}, file bytes: {}\n- Max chunk request: {} bytes, max uncompressed chunk selected for read: {} bytes\n- Wall time: {} ms, messages decoded: {}\n\n",
         report.recording_sha256,
         report.config_sha256,
         report.evidence_sha256,
@@ -1060,6 +1129,9 @@ pub fn render_markdown(report: &Report) -> String {
         report.timing.wall_time_ms,
         report.timing.messages_decoded,
     ));
+    text.push_str(
+        "`evidence_sha256` excludes the raw recording hash and invocation timing. It fingerprints declared report fields; it does not prove source authenticity or physical truth.\n\n",
+    );
     text.push_str("## Channels\n\n| Topic | Schema | Messages | Support |\n|---|---|---|---|\n");
     for channel in &report.inspection.channels {
         text.push_str(&format!(
@@ -1146,7 +1218,7 @@ pub fn render_markdown(report: &Report) -> String {
 
 pub fn render_compare_markdown(report: &CompareReport) -> String {
     let mut text = format!(
-        "# Regression comparison\n\n**Classification:** `{classification}`\n\nTask `{task}`, condition `{condition}`, alignment `{alignment}`.\n\nExit class: `{exit}`.\n\nBaseline SHA-256 `{baseline}`. Candidate SHA-256 `{candidate}`. Evidence SHA-256 `{evidence}`.\n\nThis comparison uses one config for both recordings. It does not prove the recordings are the same task; that identity is the config's task and condition.\n\n",
+        "# Regression comparison\n\n**Classification:** `{classification}`\n\nTask `{task}`, condition `{condition}`, alignment `{alignment}`.\n\nExit class: `{exit}`.\n\nBaseline recording SHA-256 `{baseline}`. Candidate recording SHA-256 `{candidate}`. Evidence SHA-256 (canonical semantic comparison fingerprint) `{evidence}`. Scope is listed in JSON `fingerprint_scope`.\n\nThis comparison uses one config for both recordings. It does not prove the recordings are the same task; that identity is the config's task and condition. A fingerprint checks declared report consistency; it does not establish source authenticity or physical truth.\n\n",
         classification = report.classification,
         task = report.task_id,
         condition = report.condition_id,
@@ -1237,6 +1309,7 @@ mod exit_tests {
             recording_sha256: String::new(),
             config_sha256: String::new(),
             evidence_sha256: String::new(),
+            fingerprint_scope: report_fingerprint_scope(),
             exit_class: String::new(),
             inspection: realityos_ros2::native::Inspection {
                 profile: String::new(),
@@ -1280,6 +1353,7 @@ mod exit_tests {
             candidate_sha256: String::new(),
             config_sha256: String::new(),
             evidence_sha256: String::new(),
+            fingerprint_scope: compare_fingerprint_scope(),
             exit_class: String::new(),
             findings,
             observations: Vec::new(),
@@ -1621,6 +1695,24 @@ mod evidence_fingerprint_tests {
     }
 
     #[test]
+    fn semantic_fingerprint_covers_its_declared_scope() {
+        let original = report();
+        let mut changed_scope = report();
+        changed_scope
+            .fingerprint_scope
+            .push("uncovered_field".into());
+
+        assert_ne!(
+            evidence_hash(&original).expect("original fingerprint"),
+            evidence_hash(&changed_scope).expect("changed scope fingerprint")
+        );
+        assert!(original
+            .fingerprint_scope
+            .iter()
+            .any(|field| field == "inspection.header_clocks"));
+    }
+
+    #[test]
     fn semantic_fingerprint_covers_declared_config_and_report_identity() {
         let original = report();
         let mut changed = report();
@@ -1669,6 +1761,10 @@ mod evidence_fingerprint_tests {
     #[test]
     fn comparison_fingerprint_binds_nested_header_observations_and_findings() {
         let original = compare_report();
+        assert!(original
+            .fingerprint_scope
+            .iter()
+            .any(|field| field == "baseline.evidence_sha256"));
         let mut changed_header = compare_report();
         changed_header.baseline.inspection.header_clocks[0].median_header_minus_log_ns = Some(-11);
         assert_ne!(
