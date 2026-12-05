@@ -1,0 +1,33 @@
+{
+  "schema": "simtooreal.lerobot_v3_frozen_protocol/v1",
+  "dataset": {
+    "repo_id": "lerobot/aloha_sim_transfer_cube_scripted",
+    "revision": "c5467ba9059e4c65f27775ced212076980a173fb",
+    "license": "Apache-2.0",
+    "allowed_files": [
+      "meta/info.json",
+      "meta/episodes/chunk-000/file-000.parquet",
+      "data/chunk-000/file-000.parquet"
+    ],
+    "max_download_bytes": 5000000,
+    "video_files_downloaded": 0
+  },
+  "checks": [
+    "dataset version and feature definitions",
+    "episode metadata count, unique indices, global row boundaries",
+    "required state and action presence",
+    "finite state and action values",
+    "strict per-episode timestamp ordering",
+    "preserve next.done annotation without outcome classification",
+    "baseline comparison against the clean pinned-source report"
+  ],
+  "cases": {
+    "clean": {"exit_code": 0, "failed_checks": 0, "fingerprints_equal_across_processes": true},
+    "duplicate_timestamp": {"rust_failure": "timestamp_order", "python_failure": "timestamp_order", "exit_code": 3},
+    "nonfinite_action": {"rust_failure": "numeric_validity:action", "python_failure": "numeric_validity:action", "exit_code": 3},
+    "missing_action": {"rust_failure": "required_feature:action", "python_failure": "missing_required_feature:action", "exit_code": 3},
+    "baseline_change": {"failed_integrity_checks": 0, "baseline_status": "changed", "exit_code": 3}
+  },
+  "metrics": ["true_positives", "false_positives", "false_negatives", "abstentions", "rust_python_agreement", "runtime_ms", "sampled_peak_rss_bytes", "report_fingerprint_reproducibility"],
+  "non_claims": ["physical unit qualification", "actuator limits", "camera alignment", "physical failure", "task success truth", "safety or machinery conformity"]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "realityos.lerobot_check_config/v1",
+  "required_features": ["observation.state", "action"],
+  "outcome_label_features": ["next.done"],
+  "timestamp_feature": "timestamp",
+  "timestamp_semantics": "episode_relative_seconds",
+  "feature_units": {},
+  "limits": [],
+  "episodes": []
+}
