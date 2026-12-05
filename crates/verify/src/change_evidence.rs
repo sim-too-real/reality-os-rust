@@ -464,13 +464,39 @@ fn select_requirement_limits(config: &Value) -> Value {
     if let Some(limits) = config.get("limits").filter(|value| nonempty(value)) {
         selected.insert("limits".into(), limits.clone());
     }
+    let has_numeric_derivative_bound = config
+        .get("numeric")
+        .and_then(Value::as_object)
+        .is_some_and(|numeric| {
+            ["accel_abs_max", "jerk_abs_max"]
+                .iter()
+                .any(|key| numeric.get(*key).is_some_and(nonempty))
+        });
     for key in ["joints", "twists", "poses", "wrenches"] {
         if let Some(items) = config.get(key).and_then(Value::as_array) {
             let relevant: Vec<Value> = if key == "joints" {
                 items
                     .iter()
-                    .filter(|item| has_joint_limit(item))
-                    .cloned()
+                    .filter_map(|item| {
+                        if has_joint_limit(item) {
+                            return Some(item.clone());
+                        }
+                        if !has_numeric_derivative_bound {
+                            return None;
+                        }
+                        let mut joint = Map::new();
+                        if let Some(name) = item.get("name") {
+                            joint.insert("name".into(), name.clone());
+                        }
+                        joint.insert(
+                            "position_unit".into(),
+                            item.get("position_unit").cloned().unwrap_or(Value::Null),
+                        );
+                        if let Some(requirement_id) = item.get("requirement_id") {
+                            joint.insert("requirement_id".into(), requirement_id.clone());
+                        }
+                        Some(Value::Object(joint))
+                    })
                     .collect()
             } else if key == "wrenches" {
                 items
@@ -1102,6 +1128,12 @@ mod tests {
         config
     }
 
+    fn mcap_numeric_unit_config(position_unit: &str) -> Value {
+        let mut config = mcap_numeric_limit_config(4.0);
+        config["joints"][0]["position_unit"] = json!(position_unit);
+        config
+    }
+
     fn mcap_unit_limit_config(
         wrench_force_unit: &str,
         wrench_torque_unit: &str,
@@ -1554,6 +1586,35 @@ mod tests {
         assert_eq!(
             value["limit_comparison"]["changed_paths"],
             json!(["requirements.numeric.accel_abs_max"])
+        );
+    }
+
+    #[test]
+    fn mcap_derivative_thresholds_compare_their_joint_position_units() {
+        let dir = TestDir::new();
+        let previous = mcap_numeric_unit_config("rad");
+        let current = mcap_numeric_unit_config("deg");
+        dir.write_json("previous-requirements.json", &previous);
+        dir.write_json("current-requirements.json", &current);
+        dir.write_json(
+            "previous-report.json",
+            &mcap_report(&dir, "previous-recording", &previous),
+        );
+        dir.write_json(
+            "current-report.json",
+            &mcap_report(&dir, "current-recording", &current),
+        );
+        let path = manifest(
+            &dir,
+            &side("previous-report.json", "previous-requirements.json"),
+            &side("current-report.json", "current-requirements.json"),
+        );
+
+        let value = serde_json::to_value(build_change_evidence(&path).unwrap()).unwrap();
+        assert_eq!(value["limit_comparison"]["status"], "CHANGED");
+        assert_eq!(
+            value["limit_comparison"]["changed_paths"],
+            json!(["requirements.joints[0].position_unit"])
         );
     }
 
