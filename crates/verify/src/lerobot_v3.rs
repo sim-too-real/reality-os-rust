@@ -380,6 +380,8 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
         })
         .cloned()
         .collect::<BTreeSet<_>>();
+    let mut referenced_data_features = configured_features.clone();
+    referenced_data_features.extend(readable_outcome_features.iter().cloned());
     let mut checks = vec![Check {
         name: "episode_metadata_integrity".into(),
         status: if metadata_integrity.is_empty() {
@@ -497,6 +499,7 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
         .map(|episode| (episode.episode_index, (episode.from, episode.length)))
         .collect::<BTreeMap<_, _>>();
     let mut data_files = Vec::new();
+    let mut missing_data_features = BTreeMap::<String, BTreeSet<String>>::new();
     let mut parquet_row_groups_total = 0usize;
     let mut parquet_row_groups_selected = 0usize;
     let mut episode_row_group_pushdown_used = true;
@@ -504,6 +507,12 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
         let relative = format_data_path(&data_template, *chunk, *file)?;
         let path = dataset.join(&relative);
         if !path.is_file() {
+            for feature in &referenced_data_features {
+                missing_data_features
+                    .entry(feature.clone())
+                    .or_default()
+                    .insert(relative.clone());
+            }
             checks.push(Check {
                 name: format!("data_shard:{relative}"),
                 status: "fail".into(),
@@ -521,14 +530,115 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
             &expected_ranges,
             &mut accumulators,
         )?;
+        for feature in scan.missing_features {
+            missing_data_features
+                .entry(feature)
+                .or_default()
+                .insert(relative.clone());
+        }
         parquet_row_groups_total += scan.total;
         parquet_row_groups_selected += scan.selected;
         episode_row_group_pushdown_used &= scan.pushdown_used;
     }
     data_files.sort_by(|left, right| left.path.cmp(&right.path));
 
+    for feature in &config.required_features {
+        let Some(missing_shards) = missing_data_features.get(feature) else {
+            continue;
+        };
+        if !info
+            .features
+            .get(feature)
+            .is_some_and(|definition| is_supported_numeric_dtype(&definition.dtype))
+        {
+            continue;
+        }
+        if let Some(check) = checks
+            .iter_mut()
+            .find(|check| check.name == format!("required_feature:{feature}"))
+        {
+            check.status = "fail".into();
+            check.affected = missing_shards.len() as u64;
+            check.detail =
+                format!(
+                "feature is declared in meta/info.json but absent from numeric data shard(s): {}",
+                missing_shards.iter().cloned().collect::<Vec<_>>().join(", ")
+            );
+        }
+    }
+    for feature in &config.outcome_label_features {
+        let Some(missing_shards) = missing_data_features.get(feature) else {
+            continue;
+        };
+        if !info
+            .features
+            .get(feature)
+            .is_some_and(|definition| is_supported_outcome_dtype(&definition.dtype))
+        {
+            continue;
+        }
+        if let Some(check) = checks
+            .iter_mut()
+            .find(|check| check.name == format!("outcome_label_feature:{feature}"))
+        {
+            check.status = "fail".into();
+            check.affected = missing_shards.len() as u64;
+            check.detail = format!(
+                "outcome label is declared in meta/info.json but absent from numeric data shard(s): {}",
+                missing_shards.iter().cloned().collect::<Vec<_>>().join(", ")
+            );
+        }
+    }
+    let required_features = config
+        .required_features
+        .iter()
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    for feature in configured_features.difference(&required_features) {
+        let missing_shards = missing_data_features.get(feature);
+        let missing_metadata = !info.features.contains_key(feature);
+        if missing_shards.is_none() && !missing_metadata {
+            continue;
+        }
+        let unsupported_type = info
+            .features
+            .get(feature)
+            .is_some_and(|definition| !is_supported_numeric_dtype(&definition.dtype));
+        let missing_shard_names = missing_shards
+            .into_iter()
+            .flat_map(|shards| shards.iter().cloned())
+            .collect::<Vec<_>>();
+        let detail = if missing_metadata && !missing_shard_names.is_empty() {
+            format!(
+                "configured numeric feature is missing from meta/info.json and numeric data shard(s): {}",
+                missing_shard_names.join(", ")
+            )
+        } else if missing_metadata {
+            "configured numeric feature is missing from meta/info.json".into()
+        } else {
+            format!(
+                "configured numeric feature is absent from numeric data shard(s): {}",
+                missing_shard_names.join(", ")
+            )
+        };
+        checks.push(Check {
+            name: format!("configured_numeric_feature:{feature}"),
+            status: if unsupported_type && !missing_metadata {
+                "inconclusive"
+            } else {
+                "fail"
+            }
+            .into(),
+            affected: missing_shard_names
+                .len()
+                .max(if missing_metadata { 1 } else { 0 }) as u64,
+            detail,
+        });
+    }
+
     let mut episode_reports = Vec::new();
     for episode in selected_metas {
+        let shard = format_data_path(&data_template, episode.chunk, episode.file)?;
         let accumulator = accumulators
             .remove(&episode.episode_index)
             .unwrap_or_default();
@@ -557,26 +667,32 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
                 accumulator.row_count, episode.from, episode.to
             ),
         });
-        let monotonic =
-            accumulator.timestamp_count == episode.length && accumulator.timestamp_order_valid;
-        episode_checks.push(Check {
-            name: "timestamp_order".into(),
-            status: if monotonic { "pass" } else { "fail" }.into(),
-            affected: if monotonic { 0 } else { 1 },
-            detail: if monotonic {
-                "LeRobot timestamp is finite and strictly increasing within this episode".into()
-            } else {
-                "timestamp is missing, invalid, repeated, decreasing, or absent from the shard"
-                    .into()
-            },
-        });
+        let timestamp_absent_from_shard = missing_data_features
+            .get(&config.timestamp_feature)
+            .is_some_and(|missing_shards| missing_shards.contains(&shard));
+        if !timestamp_absent_from_shard {
+            let monotonic =
+                accumulator.timestamp_count == episode.length && accumulator.timestamp_order_valid;
+            episode_checks.push(Check {
+                name: "timestamp_order".into(),
+                status: if monotonic { "pass" } else { "fail" }.into(),
+                affected: if monotonic { 0 } else { 1 },
+                detail: if monotonic {
+                    "LeRobot timestamp is finite and strictly increasing within this episode".into()
+                } else {
+                    "timestamp is missing, invalid, repeated, decreasing, or absent from the shard"
+                        .into()
+                },
+            });
+        }
         let mut signals = Vec::new();
         for feature in &configured_features {
             let definition = info.features.get(feature);
             let observed = accumulator.features.get(feature);
             match (definition, observed) {
                 (Some(definition), Some(observed)) => {
-                    let (unit, unit_source, unit_conflict) = signal_unit(feature, definition, config);
+                    let (unit, unit_source, unit_conflict) =
+                        signal_unit(feature, definition, config);
                     let summary = SignalSummary {
                         feature: feature.clone(),
                         declared_dtype: definition.dtype.clone(),
@@ -593,23 +709,32 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
                             .map(|(index, component)| component.summary(index))
                             .collect(),
                     };
-                    let invalid = summary.null_rows + summary.non_finite_values + observed.shape_errors;
+                    let invalid =
+                        summary.null_rows + summary.non_finite_values + observed.shape_errors;
                     episode_checks.push(Check {
                         name: format!("numeric_validity:{feature}"),
-                        status: if invalid == 0 && summary.components.iter().all(|part| part.count > 0) {
+                        status: if invalid == 0
+                            && summary.components.iter().all(|part| part.count > 0)
+                        {
                             "pass"
                         } else {
                             "fail"
-                        }.into(),
+                        }
+                        .into(),
                         affected: invalid,
                         detail: format!(
                             "null_rows={} non_finite_values={} shape_errors={}",
                             summary.null_rows, summary.non_finite_values, observed.shape_errors
                         ),
                     });
-                    for limit in config.limits.iter().filter(|limit| limit.feature == *feature) {
+                    for limit in config
+                        .limits
+                        .iter()
+                        .filter(|limit| limit.feature == *feature)
+                    {
                         let component = summary.components.get(limit.component_index);
-                        let unit_matches = !unit_conflict && unit.as_deref() == Some(limit.unit.as_str());
+                        let unit_matches =
+                            !unit_conflict && unit.as_deref() == Some(limit.unit.as_str());
                         let (status, affected, detail) = if !unit_matches {
                             (
                                 "inconclusive",
@@ -617,15 +742,32 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
                                 format!("limit unit {} has no matching explicit feature unit declaration", limit.unit),
                             )
                         } else if let Some(component) = component {
-                            let outside = component.min.is_some_and(|value| limit.min.is_some_and(|min| value < min))
-                                || component.max.is_some_and(|value| limit.max.is_some_and(|max| value > max));
+                            let outside = component
+                                .min
+                                .is_some_and(|value| limit.min.is_some_and(|min| value < min))
+                                || component
+                                    .max
+                                    .is_some_and(|value| limit.max.is_some_and(|max| value > max));
                             (
-                                if outside { "fail" } else if component.count == 0 { "inconclusive" } else { "pass" },
+                                if outside {
+                                    "fail"
+                                } else if component.count == 0 {
+                                    "inconclusive"
+                                } else {
+                                    "pass"
+                                },
                                 u64::from(outside || component.count == 0),
-                                format!("observed min={:?} max={:?} unit={} requirement_id={}", component.min, component.max, limit.unit, limit.requirement_id),
+                                format!(
+                                    "observed min={:?} max={:?} unit={} requirement_id={}",
+                                    component.min, component.max, limit.unit, limit.requirement_id
+                                ),
                             )
                         } else {
-                            ("inconclusive", 1, "configured component is absent from the signal".into())
+                            (
+                                "inconclusive",
+                                1,
+                                "configured component is absent from the signal".into(),
+                            )
                         };
                         episode_checks.push(Check {
                             name: format!("configured_limit:{}:{}", feature, limit.component_index),
@@ -636,16 +778,31 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
                     }
                     signals.push(summary);
                 }
-                (Some(definition), None) => episode_checks.push(Check {
-                    name: format!("numeric_validity:{feature}"),
-                    status: if is_supported_numeric_dtype(&definition.dtype) { "fail" } else { "inconclusive" }.into(),
-                    affected: 1,
-                    detail: if is_supported_numeric_dtype(&definition.dtype) {
-                        "required numeric feature is declared but its column is absent from the referenced Parquet shard".into()
-                    } else {
-                        format!("feature type {} is not decoded as a numeric signal", definition.dtype)
-                    },
-                }),
+                (Some(definition), None)
+                    if !missing_data_features
+                        .get(feature)
+                        .is_some_and(|missing_shards| missing_shards.contains(&shard)) =>
+                {
+                    episode_checks.push(Check {
+                        name: format!("numeric_validity:{feature}"),
+                        status: if is_supported_numeric_dtype(&definition.dtype) {
+                            "fail"
+                        } else {
+                            "inconclusive"
+                        }
+                        .into(),
+                        affected: 1,
+                        detail: if is_supported_numeric_dtype(&definition.dtype) {
+                            "required numeric feature is declared but has no decoded values".into()
+                        } else {
+                            format!(
+                                "feature type {} is not decoded as a numeric signal",
+                                definition.dtype
+                            )
+                        },
+                    });
+                }
+                (Some(_), None) => {}
                 (None, _) => {}
             }
         }
@@ -678,7 +835,10 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
                     value_counts: observed.value_counts.clone(),
                     null_rows: observed.null_rows,
                 });
-            } else {
+            } else if !missing_data_features
+                .get(feature)
+                .is_some_and(|missing_shards| missing_shards.contains(&shard))
+            {
                 episode_checks.push(Check {
                     name: format!("outcome_label_integrity:{feature}"),
                     status: "inconclusive".into(),
@@ -688,7 +848,6 @@ pub fn check_path(dataset: &Path, config: &Config) -> Result<Report, String> {
             }
         }
         episode_checks.sort_by(|left, right| left.name.cmp(&right.name));
-        let shard = format_data_path(&data_template, episode.chunk, episode.file)?;
         let row_values_sha256 = hex::encode(accumulator.semantic.finalize());
         episode_reports.push(EpisodeReport {
             episode_index: episode.episode_index,
@@ -1104,6 +1263,14 @@ fn read_numeric_shard(
         .iter()
         .map(|field| field.name().clone())
         .collect::<BTreeSet<_>>();
+    let tracked_features = configured_features
+        .union(outcome_features)
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    let missing_features = tracked_features
+        .difference(&available)
+        .cloned()
+        .collect::<BTreeSet<_>>();
     let columns = wanted
         .intersection(&available)
         .map(String::as_str)
@@ -1267,6 +1434,7 @@ fn read_numeric_shard(
         total: total_row_groups,
         selected: total_row_groups,
         pushdown_used: false,
+        missing_features,
     })
 }
 
@@ -1274,6 +1442,7 @@ struct ShardScan {
     total: usize,
     selected: usize,
     pushdown_used: bool,
+    missing_features: BTreeSet<String>,
 }
 
 fn read_projected(

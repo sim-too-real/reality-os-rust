@@ -1,8 +1,11 @@
-use std::fs;
+use std::fs::{self, File};
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
+use parquet::arrow::ArrowWriter;
 use serde_json::Value;
 
 fn workspace_root() -> PathBuf {
@@ -292,4 +295,139 @@ fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
             fs::copy(source, destination).expect("fixture file is copied");
         }
     }
+}
+
+#[test]
+fn missing_data_columns_are_reported_once_per_dataset_shard() {
+    let fixture = workspace_root().join("crates/verify/tests/fixtures/lerobot_v3_tiny");
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system time follows Unix epoch")
+        .as_nanos();
+    let temp_root = std::env::temp_dir().join(format!(
+        "realityos-lerobot-missing-column-{}-{unique}",
+        std::process::id()
+    ));
+    let dataset = temp_root.join("dataset");
+    fs::create_dir_all(&dataset).expect("temporary dataset root is created");
+    copy_tree(&fixture, &dataset);
+    let numeric_shard = dataset.join("data/chunk-000/file-000.parquet");
+    remove_parquet_column(&numeric_shard, "action");
+    remove_parquet_column(&numeric_shard, "timestamp");
+    remove_parquet_column(&numeric_shard, "next.success");
+    let info_path = dataset.join("meta/info.json");
+    let mut info: Value = serde_json::from_slice(&fs::read(&info_path).unwrap()).unwrap();
+    info["features"]
+        .as_object_mut()
+        .unwrap()
+        .remove("observation.state");
+    fs::write(&info_path, serde_json::to_vec_pretty(&info).unwrap()).unwrap();
+
+    let config = temp_root.join("requirements.json");
+    fs::write(
+        &config,
+        br#"{
+          "schema": "realityos.lerobot_check_config/v1",
+          "required_features": ["action"],
+          "outcome_label_features": ["next.success"],
+          "timestamp_semantics": "episode_relative_seconds",
+          "feature_units": {"observation.state": "px"},
+          "limits": [
+            {"feature": "observation.state", "component_index": 0, "min": 0.0, "unit": "px", "requirement_id": "state-min"}
+          ]
+        }"#,
+    )
+    .expect("minimal requirement is written");
+    let output_dir = temp_root.join("out");
+    let output = Command::new(env!("CARGO_BIN_EXE_realityos-shadow"))
+        .args(["check-lerobot", dataset.to_str().unwrap()])
+        .arg("--config")
+        .arg(&config)
+        .arg("--strict")
+        .arg("--out")
+        .arg(&output_dir)
+        .output()
+        .expect("LeRobot CLI starts");
+    assert_eq!(
+        output.status.code(),
+        Some(3),
+        "a required feature absent from a numeric shard is a regression violation"
+    );
+    let report: Value = serde_json::from_slice(
+        &fs::read(output_dir.join("LEROBOT_REPORT.json")).expect("report is written"),
+    )
+    .expect("report is JSON");
+    let checks = report["checks"].as_array().expect("dataset checks exist");
+    let required = checks
+        .iter()
+        .find(|check| check["name"] == "required_feature:action")
+        .expect("required action check is present");
+    assert_eq!(required["status"], "fail");
+    assert_eq!(required["affected"], 1);
+    assert!(required["detail"]
+        .as_str()
+        .unwrap()
+        .contains("data/chunk-000/file-000.parquet"));
+    let timestamp = checks
+        .iter()
+        .find(|check| check["name"] == "configured_numeric_feature:timestamp")
+        .expect("missing configured timestamp is present in dataset checks");
+    assert_eq!(timestamp["status"], "fail");
+    assert_eq!(timestamp["affected"], 1);
+    let outcome = checks
+        .iter()
+        .find(|check| check["name"] == "outcome_label_feature:next.success")
+        .expect("missing configured outcome label is present in dataset checks");
+    assert_eq!(outcome["status"], "fail");
+    assert_eq!(outcome["affected"], 1);
+    let state = checks
+        .iter()
+        .find(|check| check["name"] == "configured_numeric_feature:observation.state")
+        .expect("configured signal missing from metadata is present in dataset checks");
+    assert_eq!(state["status"], "fail");
+    assert_eq!(state["affected"], 1);
+    assert!(report["episodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|episode| {
+            episode["checks"].as_array().unwrap().iter().all(|check| {
+                check["name"] != "numeric_validity:action"
+                    && check["name"] != "timestamp_order"
+                    && check["name"] != "outcome_label_integrity:next.success"
+            })
+        }));
+    assert!(report["episodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|episode| episode["outcome_labels"].as_array().unwrap().is_empty()));
+    let _ = fs::remove_dir_all(temp_root);
+}
+
+fn remove_parquet_column(path: &std::path::Path, column_name: &str) {
+    let builder = ParquetRecordBatchReaderBuilder::try_new(File::open(path).unwrap()).unwrap();
+    let input_schema = builder.schema().clone();
+    let column_index = input_schema.index_of(column_name).unwrap();
+    let retained_columns = (0..input_schema.fields().len())
+        .filter(|index| *index != column_index)
+        .collect::<Vec<_>>();
+    let output_schema = Arc::new(arrow_schema::Schema::new(
+        retained_columns
+            .iter()
+            .map(|index| input_schema.field(*index).clone())
+            .collect::<Vec<_>>(),
+    ));
+    let mut reader = builder.build().unwrap();
+    let output_path = path.with_extension("parquet.tmp");
+    let mut writer =
+        ArrowWriter::try_new(File::create(&output_path).unwrap(), output_schema, None).unwrap();
+    while let Some(batch) = reader.next() {
+        writer
+            .write(&batch.unwrap().project(&retained_columns).unwrap())
+            .unwrap();
+    }
+    writer.close().unwrap();
+    fs::remove_file(path).unwrap();
+    fs::rename(output_path, path).unwrap();
 }
