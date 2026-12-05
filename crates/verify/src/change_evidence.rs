@@ -513,6 +513,78 @@ fn select_requirement_limits(config: &Value) -> Value {
             }
         }
     }
+    let has_wrench_force_bound = config
+        .get("wrenches")
+        .and_then(Value::as_array)
+        .is_some_and(|items| {
+            items.iter().any(|item| {
+                item.get("force_abs_max")
+                    .is_some_and(|value| !value.is_null())
+            })
+        });
+    let has_wrench_torque_bound = config
+        .get("wrenches")
+        .and_then(Value::as_array)
+        .is_some_and(|items| {
+            items.iter().any(|item| {
+                item.get("torque_abs_max")
+                    .is_some_and(|value| !value.is_null())
+            })
+        });
+    let has_linear_twist_bound =
+        config
+            .get("twists")
+            .and_then(Value::as_array)
+            .is_some_and(|items| {
+                items
+                    .iter()
+                    .any(|item| item.get("component").and_then(Value::as_str) == Some("linear"))
+            });
+    let has_angular_twist_bound =
+        config
+            .get("twists")
+            .and_then(Value::as_array)
+            .is_some_and(|items| {
+                items
+                    .iter()
+                    .any(|item| item.get("component").and_then(Value::as_str) == Some("angular"))
+            });
+    let has_pose_position_bound =
+        config
+            .get("poses")
+            .and_then(Value::as_array)
+            .is_some_and(|items| {
+                items.iter().any(|item| {
+                    matches!(
+                        item.get("component").and_then(Value::as_str),
+                        Some("x" | "y" | "z" | "position_norm")
+                    )
+                })
+            });
+    let units = config.get("units").and_then(Value::as_object);
+    let dependent_unit_fields = [
+        ("wrench_force", has_wrench_force_bound),
+        ("wrench_torque", has_wrench_torque_bound),
+        ("twist_linear", has_linear_twist_bound),
+        ("twist_angular", has_angular_twist_bound),
+        ("pose_position", has_pose_position_bound),
+    ];
+    let applicable_units: Map<String, Value> = dependent_unit_fields
+        .iter()
+        .filter(|(_, has_bound)| *has_bound)
+        .map(|(unit, _)| {
+            (
+                (*unit).to_string(),
+                units
+                    .and_then(|units| units.get(*unit))
+                    .cloned()
+                    .unwrap_or(Value::Null),
+            )
+        })
+        .collect();
+    if !applicable_units.is_empty() {
+        selected.insert("units".into(), Value::Object(applicable_units));
+    }
     if let Some(shadow_hold) = config.get("shadow_hold").filter(|value| !value.is_null()) {
         selected.insert("shadow_hold".into(), shadow_hold.clone());
     }
@@ -1020,6 +1092,46 @@ mod tests {
         config
     }
 
+    fn mcap_unit_limit_config(
+        wrench_force_unit: &str,
+        wrench_torque_unit: &str,
+        twist_linear_unit: &str,
+        twist_angular_unit: &str,
+        pose_position_unit: &str,
+    ) -> Value {
+        let mut config = mcap_config();
+        config["units"] = json!({
+            "wrench_force": wrench_force_unit,
+            "wrench_torque": wrench_torque_unit,
+            "twist_linear": twist_linear_unit,
+            "twist_angular": twist_angular_unit,
+            "pose_position": pose_position_unit
+        });
+        config["wrenches"] = json!([{
+            "topic": "/wrench",
+            "force_abs_max": 10.0,
+            "torque_abs_max": 5.0
+        }]);
+        config["twists"] = json!([{
+            "topic": "/twist",
+            "component": "linear",
+            "unit": "m/s",
+            "abs_max": 1.0
+        }, {
+            "topic": "/twist",
+            "component": "angular",
+            "unit": "rad/s",
+            "abs_max": 2.0
+        }]);
+        config["poses"] = json!([{
+            "topic": "/pose",
+            "component": "x",
+            "unit": "m",
+            "abs_max": 1.0
+        }]);
+        config
+    }
+
     fn mcap_report(dir: &TestDir, name: &str, config: &Value) -> Value {
         let payload = encode_joint_state(&JointStateMsg {
             header: Header {
@@ -1420,6 +1532,41 @@ mod tests {
         assert_eq!(
             value["limit_comparison"]["changed_paths"],
             json!(["requirements.numeric.accel_abs_max"])
+        );
+    }
+
+    #[test]
+    fn mcap_units_that_gate_physical_limits_are_compared() {
+        let dir = TestDir::new();
+        let previous = mcap_unit_limit_config("n", "nm", "m/s", "rad/s", "m");
+        let current = mcap_unit_limit_config("unspecified", "unspecified", "m/s2", "rad", "mm");
+        dir.write_json("previous-requirements.json", &previous);
+        dir.write_json("current-requirements.json", &current);
+        dir.write_json(
+            "previous-report.json",
+            &mcap_report(&dir, "previous-recording", &previous),
+        );
+        dir.write_json(
+            "current-report.json",
+            &mcap_report(&dir, "current-recording", &current),
+        );
+        let path = manifest(
+            &dir,
+            &side("previous-report.json", "previous-requirements.json"),
+            &side("current-report.json", "current-requirements.json"),
+        );
+
+        let value = serde_json::to_value(build_change_evidence(&path).unwrap()).unwrap();
+        assert_eq!(value["limit_comparison"]["status"], "CHANGED");
+        assert_eq!(
+            value["limit_comparison"]["changed_paths"],
+            json!([
+                "requirements.units.pose_position",
+                "requirements.units.twist_angular",
+                "requirements.units.twist_linear",
+                "requirements.units.wrench_force",
+                "requirements.units.wrench_torque"
+            ])
         );
     }
 }
