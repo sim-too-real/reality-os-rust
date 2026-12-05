@@ -549,7 +549,7 @@ fn select_requirement_limits(config: &Value) -> Value {
                     .iter()
                     .any(|item| item.get("component").and_then(Value::as_str) == Some("angular"))
             });
-    let has_pose_position_bound =
+    let has_direct_pose_position_bound =
         config
             .get("poses")
             .and_then(Value::as_array)
@@ -561,6 +561,16 @@ fn select_requirement_limits(config: &Value) -> Value {
                     )
                 })
             });
+    let has_pose_comparison_bound = config
+        .get("compare")
+        .and_then(|value| value.get("max_position_delta"))
+        .is_some_and(nonempty)
+        && config
+            .get("topics")
+            .and_then(|value| value.get("pose_array"))
+            .and_then(Value::as_array)
+            .is_some_and(|topics| !topics.is_empty());
+    let has_pose_position_bound = has_direct_pose_position_bound || has_pose_comparison_bound;
     let units = config.get("units").and_then(Value::as_object);
     let dependent_unit_fields = [
         ("wrench_force", has_wrench_force_bound),
@@ -1132,6 +1142,18 @@ mod tests {
         config
     }
 
+    fn mcap_pose_compare_unit_config(pose_position_unit: &str) -> Value {
+        let mut config = mcap_config();
+        config["topics"]["pose_array"] = json!(["/pose"]);
+        config["units"]["pose_position"] = json!(pose_position_unit);
+        config["compare"] = json!({
+            "align_window_ns": 1_000_000,
+            "max_position_delta": 0.1,
+            "requirement_id": "pose-regression"
+        });
+        config
+    }
+
     fn mcap_report(dir: &TestDir, name: &str, config: &Value) -> Value {
         let payload = encode_joint_state(&JointStateMsg {
             header: Header {
@@ -1567,6 +1589,35 @@ mod tests {
                 "requirements.units.wrench_force",
                 "requirements.units.wrench_torque"
             ])
+        );
+    }
+
+    #[test]
+    fn mcap_pose_array_comparison_unit_is_compared_without_direct_pose_limit() {
+        let dir = TestDir::new();
+        let previous = mcap_pose_compare_unit_config("m");
+        let current = mcap_pose_compare_unit_config("mm");
+        dir.write_json("previous-requirements.json", &previous);
+        dir.write_json("current-requirements.json", &current);
+        dir.write_json(
+            "previous-report.json",
+            &mcap_report(&dir, "previous-recording", &previous),
+        );
+        dir.write_json(
+            "current-report.json",
+            &mcap_report(&dir, "current-recording", &current),
+        );
+        let path = manifest(
+            &dir,
+            &side("previous-report.json", "previous-requirements.json"),
+            &side("current-report.json", "current-requirements.json"),
+        );
+
+        let value = serde_json::to_value(build_change_evidence(&path).unwrap()).unwrap();
+        assert_eq!(value["limit_comparison"]["status"], "CHANGED");
+        assert_eq!(
+            value["limit_comparison"]["changed_paths"],
+            json!(["requirements.units.pose_position"])
         );
     }
 }
