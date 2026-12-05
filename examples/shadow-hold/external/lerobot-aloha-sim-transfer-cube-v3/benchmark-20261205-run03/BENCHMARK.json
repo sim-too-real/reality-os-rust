@@ -1,0 +1,404 @@
+{
+  "cases": [
+    {
+      "case": "clean",
+      "python": {
+        "findings": [],
+        "outcome_label_counts_normalized": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "outcome_label_counts_raw": {
+          "False": 19950,
+          "True": 50
+        },
+        "peak_rss_bytes_sampled": 139771904,
+        "target_detected": null,
+        "wall_ms": 2337.399899999582
+      },
+      "rust": {
+        "baseline_status": null,
+        "episode_count": 50,
+        "evidence_sha256": "465eec4823a3bf43e4ec58106aa89c6d73b1e0f23c7d7999257f0acc4dc48496",
+        "exit_code": 0,
+        "findings": [],
+        "frame_count": 20000,
+        "outcome_label_counts": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "peak_rss_bytes_sampled": 15052800,
+        "report_sha256": "76126cebce8678498dfe4d01cf1a0762f4a7d8c518f6a63900eb3436399a5ecc",
+        "semantic_fingerprint": "baa3110efec8105c67ec8006a8c95471a638a0f50a991f89cc5316212efbbb68",
+        "source_file_bytes": 2705243,
+        "target_detected": null,
+        "video_files_read": 0,
+        "wall_ms_external": 1506.6851999999926,
+        "wall_ms_reported": 1370
+      }
+    },
+    {
+      "case": "clean_repeat",
+      "python": {
+        "findings": [],
+        "outcome_label_counts_normalized": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "outcome_label_counts_raw": {
+          "False": 19950,
+          "True": 50
+        },
+        "peak_rss_bytes_sampled": 142659584,
+        "target_detected": null,
+        "wall_ms": 2274.979499999972
+      },
+      "rust": {
+        "baseline_status": null,
+        "episode_count": 50,
+        "evidence_sha256": "465eec4823a3bf43e4ec58106aa89c6d73b1e0f23c7d7999257f0acc4dc48496",
+        "exit_code": 0,
+        "findings": [],
+        "frame_count": 20000,
+        "outcome_label_counts": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "peak_rss_bytes_sampled": 15130624,
+        "report_sha256": "b568b9cc3091c86839716c434ab050b86712db0bd642f6d65a2a06c3c91598af",
+        "semantic_fingerprint": "baa3110efec8105c67ec8006a8c95471a638a0f50a991f89cc5316212efbbb68",
+        "source_file_bytes": 2705243,
+        "target_detected": null,
+        "video_files_read": 0,
+        "wall_ms_external": 1510.1820999989286,
+        "wall_ms_reported": 1383
+      }
+    },
+    {
+      "case": "duplicate_timestamp",
+      "python": {
+        "findings": [
+          "timestamp_order:0"
+        ],
+        "outcome_label_counts_normalized": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "outcome_label_counts_raw": {
+          "False": 19950,
+          "True": 50
+        },
+        "peak_rss_bytes_sampled": 141250560,
+        "target_detected": true,
+        "wall_ms": 2338.1362999989506
+      },
+      "rust": {
+        "baseline_status": "changed",
+        "episode_count": 50,
+        "evidence_sha256": "8fa88a03214804a1a02b6d3a4721fc0d97f2c13074be4e120d5eba72579e2c34",
+        "exit_code": 3,
+        "findings": [
+          "approved_baseline_comparison",
+          "timestamp_order"
+        ],
+        "frame_count": 20000,
+        "outcome_label_counts": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "peak_rss_bytes_sampled": 19181568,
+        "report_sha256": "db509df8d91b8e850e76a906586d6f3b54ac9f9148b09962b15fdd9d44d36c0b",
+        "semantic_fingerprint": "ec47ceb1fd79032ef0989dd6c0bbc12af38bb1d2ca308346c7d0d7f00825abfa",
+        "source_file_bytes": 2705250,
+        "target_detected": true,
+        "video_files_read": 0,
+        "wall_ms_external": 1651.5995999998268,
+        "wall_ms_reported": 1361
+      }
+    },
+    {
+      "case": "nonfinite_action",
+      "python": {
+        "findings": [
+          "numeric_validity:action:0"
+        ],
+        "outcome_label_counts_normalized": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "outcome_label_counts_raw": {
+          "False": 19950,
+          "True": 50
+        },
+        "peak_rss_bytes_sampled": 141164544,
+        "target_detected": true,
+        "wall_ms": 2342.916499999774
+      },
+      "rust": {
+        "baseline_status": "changed",
+        "episode_count": 50,
+        "evidence_sha256": "61e98dc9b659351fdd781ef9e529f8052e3919404121a229392e7cbd89fdafd6",
+        "exit_code": 3,
+        "findings": [
+          "approved_baseline_comparison",
+          "numeric_validity:action"
+        ],
+        "frame_count": 20000,
+        "outcome_label_counts": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "peak_rss_bytes_sampled": 19140608,
+        "report_sha256": "26fee6407a1b376b8b69892a7c16589339d9e993122820b9d5edd97fc039db4a",
+        "semantic_fingerprint": "aee46eae5016d62e9b4f2c6787d625f41c101b2689a345713bdab6ed8e57dea0",
+        "source_file_bytes": 2703876,
+        "target_detected": true,
+        "video_files_read": 0,
+        "wall_ms_external": 1684.7404000000097,
+        "wall_ms_reported": 1397
+      }
+    },
+    {
+      "case": "missing_action",
+      "python": {
+        "findings": [
+          "missing_required_feature:action",
+          "numeric_validity:action:0",
+          "numeric_validity:action:1",
+          "numeric_validity:action:10",
+          "numeric_validity:action:11",
+          "numeric_validity:action:12",
+          "numeric_validity:action:13",
+          "numeric_validity:action:14",
+          "numeric_validity:action:15",
+          "numeric_validity:action:16",
+          "numeric_validity:action:17",
+          "numeric_validity:action:18",
+          "numeric_validity:action:19",
+          "numeric_validity:action:2",
+          "numeric_validity:action:20",
+          "numeric_validity:action:21",
+          "numeric_validity:action:22",
+          "numeric_validity:action:23",
+          "numeric_validity:action:24",
+          "numeric_validity:action:25",
+          "numeric_validity:action:26",
+          "numeric_validity:action:27",
+          "numeric_validity:action:28",
+          "numeric_validity:action:29",
+          "numeric_validity:action:3",
+          "numeric_validity:action:30",
+          "numeric_validity:action:31",
+          "numeric_validity:action:32",
+          "numeric_validity:action:33",
+          "numeric_validity:action:34",
+          "numeric_validity:action:35",
+          "numeric_validity:action:36",
+          "numeric_validity:action:37",
+          "numeric_validity:action:38",
+          "numeric_validity:action:39",
+          "numeric_validity:action:4",
+          "numeric_validity:action:40",
+          "numeric_validity:action:41",
+          "numeric_validity:action:42",
+          "numeric_validity:action:43",
+          "numeric_validity:action:44",
+          "numeric_validity:action:45",
+          "numeric_validity:action:46",
+          "numeric_validity:action:47",
+          "numeric_validity:action:48",
+          "numeric_validity:action:49",
+          "numeric_validity:action:5",
+          "numeric_validity:action:6",
+          "numeric_validity:action:7",
+          "numeric_validity:action:8",
+          "numeric_validity:action:9"
+        ],
+        "outcome_label_counts_normalized": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "outcome_label_counts_raw": {
+          "False": 19950,
+          "True": 50
+        },
+        "peak_rss_bytes_sampled": 119361536,
+        "target_detected": true,
+        "wall_ms": 2285.751999999775
+      },
+      "rust": {
+        "baseline_status": "changed",
+        "episode_count": 50,
+        "evidence_sha256": "5027d46aa380630c1dec2e3f88cbb32ced37a1900fb716f6ea84434f6c5f0042",
+        "exit_code": 3,
+        "findings": [
+          "approved_baseline_comparison",
+          "required_feature:action"
+        ],
+        "frame_count": 20000,
+        "outcome_label_counts": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "peak_rss_bytes_sampled": 17711104,
+        "report_sha256": "613d88600bda756fe40c0d86ad0460112db331d717c8915ff8f731d8d15757f6",
+        "semantic_fingerprint": "8ff27a1248fa00e5ae594237025f591acf5b2c47fbe7d66f8eec1063edc9163d",
+        "source_file_bytes": 1522807,
+        "target_detected": true,
+        "video_files_read": 0,
+        "wall_ms_external": 1142.1502999983204,
+        "wall_ms_reported": 907
+      }
+    },
+    {
+      "case": "baseline_change",
+      "python": {
+        "findings": [],
+        "outcome_label_counts_normalized": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "outcome_label_counts_raw": {
+          "False": 19950,
+          "True": 50
+        },
+        "peak_rss_bytes_sampled": 140787712,
+        "target_detected": null,
+        "wall_ms": 2132.755200000247
+      },
+      "rust": {
+        "baseline_status": "changed",
+        "episode_count": 50,
+        "evidence_sha256": "9e4ef4d6c1bfbf14f6dff69235d50c8783bedf9a88693c16600b19d172d8f0eb",
+        "exit_code": 3,
+        "findings": [
+          "approved_baseline_comparison"
+        ],
+        "frame_count": 20000,
+        "outcome_label_counts": {
+          "next.done": {
+            "false": 19950,
+            "true": 50
+          }
+        },
+        "peak_rss_bytes_sampled": 19185664,
+        "report_sha256": "7280f076ce4206d6432b75d0c9d563ac649924928aec66de7710254b8cfc2054",
+        "semantic_fingerprint": "b523a8ed08180d28452fa3ea24d22ae39d69c73dfc5f30fc87a8b5144dfe231c",
+        "source_file_bytes": 2705327,
+        "target_detected": null,
+        "video_files_read": 0,
+        "wall_ms_external": 1670.2320000003965,
+        "wall_ms_reported": 1370
+      }
+    }
+  ],
+  "checks": [
+    "LeRobot version/features",
+    "episode metadata and global row boundaries",
+    "required state/action presence",
+    "finite numeric values",
+    "strict per-episode timestamps",
+    "preserve next.done annotation",
+    "comparison with clean pinned-source report"
+  ],
+  "controlled_defects": {
+    "abstentions": 0,
+    "cases": 3,
+    "clean_cases_observed": 1,
+    "clean_false_positives": 0,
+    "false_negatives": 0,
+    "rust_python_target_agreement": 3,
+    "scope": [
+      "duplicate timestamp",
+      "NaN action value",
+      "missing required action column"
+    ],
+    "true_positives": 3
+  },
+  "dataset": {
+    "action_shape": [
+      14
+    ],
+    "codebase_version": "v3.0",
+    "episodes": 50,
+    "fps": 50,
+    "frames": 20000,
+    "license": "Apache-2.0",
+    "observation_state_shape": [
+      14
+    ],
+    "repo_id": "lerobot/aloha_sim_transfer_cube_scripted",
+    "revision": "c5467ba9059e4c65f27775ced212076980a173fb",
+    "robot_type": "aloha",
+    "source_files": {
+      "data/chunk-000/file-000.parquet": {
+        "bytes": 2622109,
+        "sha256": "4c74dc47dd06f33105116031d9024abaa1080847dbff99629be01a2d6367e441"
+      },
+      "meta/episodes/chunk-000/file-000.parquet": {
+        "bytes": 79575,
+        "sha256": "96acb6fdda23b08b1ee91ab2d54a6f0916ff53756830ab4e4dea908d2962ff74"
+      },
+      "meta/info.json": {
+        "bytes": 3559,
+        "sha256": "18de12c3529c1d6dcde6fe191891a5c34e4bc8168a22a7bb007c05e4014b6ea7"
+      }
+    },
+    "total_source_bytes": 2705243,
+    "units_declared": false,
+    "video_files_downloaded": 0,
+    "video_files_opened": 0
+  },
+  "implementation_identity": {
+    "checker_binary_sha256": "89fb6d402148074fc9ac29251b56f803b8906970460a0f20014b49574f77a579",
+    "expected_outcomes_sha256": "79fa8a254428535dd0f2150b77302ee8d3d5c8046a037ed2006a9aba5d4e3be7",
+    "protocol_sha256": "796dcf5ef266b86f9875942a18e037969efaeb85d6d5e44dfe707e743c9d71ec",
+    "psutil_version": "7.0.0",
+    "pyarrow_version": "25.0.1",
+    "python_reference_sha256": "d63b36ed2744ee3f64976747f3b68bed8142717d812c02d0ed545325d93da7d6",
+    "python_version": "3.10.11",
+    "repository_head_at_run": "3cdab5a37f0b3aff4e74da2142e785dc6c89ac80",
+    "requirements_sha256": "6725d59e1858ece53ba6f5762e9e3a1f945fe51926091e9c29b3b99aba8b49e4",
+    "runner_sha256": "635c462bba8aa01c1d1f49d5e4af5b205b3f3d5cdd4cd301f3583affc91809e7"
+  },
+  "limitations": [
+    "One simulated public dataset and three controlled defects do not estimate natural defect prevalence or arbitrary fault detection.",
+    "Motor arrays have no declared physical units; actuator limits and command-observation discrepancies were not evaluated.",
+    "Video metadata is reported but its payload is not fetched or opened; camera alignment is not claimed.",
+    "next.done is an annotation, not task success/failure or data usability.",
+    "Runtime and RSS are single process observations per case; RSS sampling is every 10 ms.",
+    "The Python PyArrow implementation is an independent check implementation, not independent physical evidence.",
+    "The current v0.1.0 release lacks a LeRobot v3 reader, so runtime is not comparable.",
+    "The benchmark clean report is not a customer-approved baseline; a changed signal is a review finding.",
+    "Hashes/fingerprints do not prove authenticity, truth, custody, or approval."
+  ],
+  "reproducibility": {
+    "baseline_change_status": "changed",
+    "clean_evidence_equal": true,
+    "clean_semantic_equal": true
+  },
+  "reproduction_command": "cargo build --offline --jobs 1 -p realityos-verify --bin realityos-shadow; python -B examples/shadow-hold/external/lerobot-aloha-sim-transfer-cube-v3/run_benchmark.py --shadow-binary target/debug/realityos-shadow.exe --config examples/shadow-hold/external/lerobot-aloha-sim-transfer-cube-v3/requirements.json --out-dir examples/shadow-hold/external/lerobot-aloha-sim-transfer-cube-v3/benchmark-20261205-run03",
+  "schema": "simtooreal.lerobot_v3_benchmark/v1"
+}
