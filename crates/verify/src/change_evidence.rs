@@ -472,6 +472,22 @@ fn select_requirement_limits(config: &Value) -> Value {
                 .iter()
                 .any(|key| numeric.get(*key).is_some_and(nonempty))
         });
+    let has_tracking_position_bound = config
+        .get("tracking")
+        .and_then(|tracking| tracking.get("position_residual_max"))
+        .is_some_and(nonempty);
+    let has_joint_position_comparison_bound = config
+        .get("compare")
+        .and_then(|compare| compare.get("max_position_delta"))
+        .is_some_and(nonempty)
+        && config
+            .get("topics")
+            .and_then(|topics| topics.get("joint_state"))
+            .and_then(Value::as_array)
+            .is_some_and(|topics| !topics.is_empty());
+    let needs_joint_position_units = has_numeric_derivative_bound
+        || has_tracking_position_bound
+        || has_joint_position_comparison_bound;
     for key in ["joints", "twists", "poses", "wrenches"] {
         if let Some(items) = config.get(key).and_then(Value::as_array) {
             let relevant: Vec<Value> = if key == "joints" {
@@ -481,7 +497,7 @@ fn select_requirement_limits(config: &Value) -> Value {
                         if has_joint_limit(item) {
                             return Some(item.clone());
                         }
-                        if !has_numeric_derivative_bound {
+                        if !needs_joint_position_units {
                             return None;
                         }
                         let mut joint = Map::new();
@@ -1134,6 +1150,39 @@ mod tests {
         config
     }
 
+    fn mcap_tracking_unit_config(position_unit: &str) -> Value {
+        let mut config = mcap_numeric_unit_config("unspecified");
+        config.as_object_mut().unwrap().remove("numeric");
+        config["joints"][0]["position_unit"] = json!(position_unit);
+        config["tracking"] = json!({
+            "position_residual_max": 0.1,
+            "align_window_ns": 1_000_000,
+            "require_match": true,
+            "requirement_id": "tracking-position"
+        });
+        config["command_observation"] = json!({
+            "command_topic": "/commands",
+            "observation_topic": "/joint_states",
+            "relationship": "same_joint_names_position",
+            "source": "recorded command"
+        });
+        config
+    }
+
+    fn mcap_joint_compare_unit_config(position_unit: &str) -> Value {
+        let mut config = mcap_numeric_unit_config("unspecified");
+        config.as_object_mut().unwrap().remove("numeric");
+        config["joints"][0]["position_unit"] = json!(position_unit);
+        config["task_id"] = json!("task");
+        config["condition_id"] = json!("nominal");
+        config["compare"] = json!({
+            "align_window_ns": 1_000_000,
+            "max_position_delta": 0.1,
+            "requirement_id": "joint-position-regression"
+        });
+        config
+    }
+
     fn mcap_unit_limit_config(
         wrench_force_unit: &str,
         wrench_torque_unit: &str,
@@ -1594,6 +1643,64 @@ mod tests {
         let dir = TestDir::new();
         let previous = mcap_numeric_unit_config("rad");
         let current = mcap_numeric_unit_config("deg");
+        dir.write_json("previous-requirements.json", &previous);
+        dir.write_json("current-requirements.json", &current);
+        dir.write_json(
+            "previous-report.json",
+            &mcap_report(&dir, "previous-recording", &previous),
+        );
+        dir.write_json(
+            "current-report.json",
+            &mcap_report(&dir, "current-recording", &current),
+        );
+        let path = manifest(
+            &dir,
+            &side("previous-report.json", "previous-requirements.json"),
+            &side("current-report.json", "current-requirements.json"),
+        );
+
+        let value = serde_json::to_value(build_change_evidence(&path).unwrap()).unwrap();
+        assert_eq!(value["limit_comparison"]["status"], "CHANGED");
+        assert_eq!(
+            value["limit_comparison"]["changed_paths"],
+            json!(["requirements.joints[0].position_unit"])
+        );
+    }
+
+    #[test]
+    fn mcap_tracking_threshold_compares_joint_position_units() {
+        let dir = TestDir::new();
+        let previous = mcap_tracking_unit_config("rad");
+        let current = mcap_tracking_unit_config("deg");
+        dir.write_json("previous-requirements.json", &previous);
+        dir.write_json("current-requirements.json", &current);
+        dir.write_json(
+            "previous-report.json",
+            &mcap_report(&dir, "previous-recording", &previous),
+        );
+        dir.write_json(
+            "current-report.json",
+            &mcap_report(&dir, "current-recording", &current),
+        );
+        let path = manifest(
+            &dir,
+            &side("previous-report.json", "previous-requirements.json"),
+            &side("current-report.json", "current-requirements.json"),
+        );
+
+        let value = serde_json::to_value(build_change_evidence(&path).unwrap()).unwrap();
+        assert_eq!(value["limit_comparison"]["status"], "CHANGED");
+        assert_eq!(
+            value["limit_comparison"]["changed_paths"],
+            json!(["requirements.joints[0].position_unit"])
+        );
+    }
+
+    #[test]
+    fn mcap_joint_comparison_threshold_compares_joint_position_units() {
+        let dir = TestDir::new();
+        let previous = mcap_joint_compare_unit_config("rad");
+        let current = mcap_joint_compare_unit_config("deg");
         dir.write_json("previous-requirements.json", &previous);
         dir.write_json("current-requirements.json", &current);
         dir.write_json(
