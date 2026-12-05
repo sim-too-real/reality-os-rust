@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import math
+import platform
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,18 @@ EXPECTED_SHA256 = {
     "data/chunk-000/file-000.parquet": "9abc0431f12d10c33b5b37b1bf1e6e557c8ae1c8c29fb86658969e48fcbbbf01",
 }
 INJECTIONS = ("none", "duplicate_timestamp", "nonfinite_action", "missing_action")
+TARGET_DIAGNOSTICS = {
+    "python": {
+        "duplicate_timestamp": "timestamp_order",
+        "nonfinite_action": "numeric_validity:action",
+        "missing_action": "missing_required_feature:action",
+    },
+    "rust": {
+        "duplicate_timestamp": "timestamp_order",
+        "nonfinite_action": "numeric_validity:action",
+        "missing_action": "required_feature:action",
+    },
+}
 
 
 def sha256(path: Path) -> str:
@@ -41,6 +54,16 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: stream.read(64 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def target_defect_detected(injection: str, implementation: str, findings: list[str]) -> bool:
+    if injection == "none":
+        return False
+    try:
+        target = TARGET_DIAGNOSTICS[implementation][injection]
+    except KeyError as exc:
+        raise ValueError(f"no target diagnostic configured for {implementation}/{injection}") from exc
+    return any(finding == target or finding.startswith(f"{target}:") for finding in findings)
 
 
 def ensure_sample(root: Path) -> None:
@@ -282,11 +305,6 @@ def main() -> int:
             elif rust_process.returncode != 3:
                 raise RuntimeError(f"Rust did not return expected controlled-deviation code for {kind}: {rust_process.returncode}; {rust_process.stderr}")
             rust_report = json.loads((out / "LEROBOT_REPORT.json").read_text(encoding="utf-8"))
-            target_check = {
-                "duplicate_timestamp": "timestamp_order",
-                "nonfinite_action": "numeric_validity:action",
-                "missing_action": "numeric_validity:action",
-            }.get(kind)
             rust_checks = rust_report["checks"] + [
                 check for episode in rust_report["episodes"] for check in episode["checks"]
             ]
@@ -302,10 +320,8 @@ def main() -> int:
                 "python": {
                     "detected": python_result["detected"],
                     "findings": python_findings,
-                    "target_defect_detected": target_check is not None and any(
-                        finding == target_check or finding.startswith(f"{target_check}:")
-                        for finding in python_findings
-                    ),
+                    "target_defect_detected": target_defect_detected(kind, "python", python_findings),
+                    "target_diagnostic": TARGET_DIAGNOSTICS["python"].get(kind),
                     "outcome_label_counts": python_result["outcome_label_counts"],
                     "wall_ms_external": python_wall,
                     "peak_rss_bytes_sampled": python_peak,
@@ -313,10 +329,7 @@ def main() -> int:
                 "rust": {
                     "exit_code": rust_process.returncode,
                     "findings": rust_findings,
-                    "target_defect_detected": target_check is not None and any(
-                        check["name"] == target_check and check["status"] == "fail"
-                        for check in rust_checks
-                    ),
+                    "target_defect_detected": target_defect_detected(kind, "rust", rust_findings),
                     "outcome_label_counts": {
                         feature: dict(sorted(counts.items()))
                         for feature, counts in sorted(outcome_counts.items())
@@ -324,6 +337,9 @@ def main() -> int:
                     "baseline_status": (rust_report.get("baseline_comparison") or {}).get("status"),
                     "semantic_fingerprint": rust_report["semantic_fingerprint"],
                     "evidence_sha256": rust_report["evidence_sha256"],
+                    "report_sha256": sha256(out / "LEROBOT_REPORT.json"),
+                    "baseline_report_sha256": (rust_report.get("baseline_comparison") or {}).get("baseline_report_sha256"),
+                    "target_diagnostic": TARGET_DIAGNOSTICS["rust"].get(kind),
                     "wall_ms_external": rust_wall,
                     "wall_ms_reported": rust_report["timing"]["wall_time_ms"],
                     "peak_rss_bytes_sampled": rust_peak,
@@ -336,6 +352,17 @@ def main() -> int:
     clean_case = next(case for case in cases if case["injection"] == "none")
     results = {
         "schema": "simtooreal.lerobot_v3_benchmark/v1",
+        "implementation_identity": {
+            "repository_head_at_run": subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parents[1], text=True
+            ).strip(),
+            "rust_checker_binary_sha256": sha256(args.shadow_binary.resolve()),
+            "benchmark_and_python_reference_sha256": sha256(Path(__file__).resolve()),
+            "requirements_sha256": sha256(args.config.resolve()),
+            "python_version": platform.python_version(),
+            "pyarrow_version": __import__("pyarrow").__version__,
+            "psutil_version": __import__("psutil").__version__,
+        },
         "dataset": {
             "repo_id": REPO_ID,
             "revision": REVISION,
@@ -374,9 +401,15 @@ def main() -> int:
             "One public simulated robotics dataset and three controlled mutations do not estimate performance on arbitrary real-world defects.",
             "The public source has no calibrated physical-unit declarations for its state/action features; no physical limits were applied.",
             "Peak RSS is sampled every 10 ms and may miss short-lived maxima.",
+            "One process run per case is reported for runtime and sampled peak RSS; this is not a statistical performance comparison.",
             "Python reference and Rust checker implement the same declared checks independently; agreement is not independent physical truth.",
             "A changed baseline is a review signal, not proof of physical failure.",
+            "The v0.1.0 release source has no check-lerobot command or native LeRobot v3 reader, so release execution metrics are not comparable.",
         ],
+        "reproduction": {
+            "command": "python -B tools/benchmark_lerobot_v3_public.py --dataset-root <pinned-three-file-dataset> --shadow-binary <realityos-shadow> --config <requirements.json> --out-dir <new-output-directory>",
+            "rust_tests": ["python -B -m unittest -v tools.test_benchmark_lerobot_v3_monitor"],
+        },
     }
     result_path = args.out_dir / "BENCHMARK.json"
     result_path.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n", encoding="utf-8")

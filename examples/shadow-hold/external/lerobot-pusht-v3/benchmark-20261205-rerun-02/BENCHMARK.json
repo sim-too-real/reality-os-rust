@@ -35,7 +35,6 @@
     "path": "requirements.json",
     "sha256": "9c5fcec94422a8c45dadeae3744ebee99d0fb640565ab5500ba98579377392eb"
   },
-  "frozen_check_set_reused_from": "../benchmark-20261205-rerun-01/BENCHMARK.json",
   "checks": [
     "episode metadata counts and global row boundaries",
     "configured required state and action presence",
@@ -153,5 +152,6 @@
     "path": "mutate_missing_action.py",
     "sha256": "3d3792e4df0b64f7f5614326d6bf779c135d80c1e6248b223a44649590d9e49b"
   },
-  "code_commit": "be39f2f3021c490e47628046ed4e6dfe54ab4224"
+  "code_commit": "be39f2f3021c490e47628046ed4e6dfe54ab4224",
+  "frozen_check_set_source": "tools/benchmark_lerobot_v3_public.py (tracked); complete four-case result recorded in ../benchmark-20261205-rerun-05/BENCHMARK.json."
 }
