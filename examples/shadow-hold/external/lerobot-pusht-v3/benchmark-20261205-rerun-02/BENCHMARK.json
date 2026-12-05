@@ -1,0 +1,157 @@
+{
+  "schema": "realityos.lerobot_bounded_regression_rerun/v1",
+  "date": "2026-12-05",
+  "purpose": "Verify the missing-Parquet-feature reporting correction against a pinned public LeRobot v3 numeric dataset.",
+  "dataset": {
+    "repo_id": "lerobot/pusht",
+    "revision": "7628202a2180972f291ba1bc6723834921e72c19",
+    "revision_url": "https://huggingface.co/datasets/lerobot/pusht/tree/7628202a2180972f291ba1bc6723834921e72c19",
+    "license": "MIT (Hugging Face dataset metadata)",
+    "codebase_version": "v3.0",
+    "episodes": 206,
+    "frames": 25650,
+    "downloaded_source_bytes": 783238,
+    "video_files_downloaded": 0,
+    "video_files_read": 0,
+    "source_manifest": {
+      "info_json_sha256": "0b46becc21ad92b117da1e95daf44110bb21d0bde75638b4ad167c8ccd959d38",
+      "episode_metadata": [
+        {
+          "path": "meta/episodes/chunk-000/file-000.parquet",
+          "sha256": "bc1226f33d3d1635ec1954f9942073709be8e106fde5f4f16b9d52edc4e0ebc4",
+          "bytes": 106584
+        }
+      ],
+      "numeric_data_shards": [
+        {
+          "path": "data/chunk-000/file-000.parquet",
+          "sha256": "9abc0431f12d10c33b5b37b1bf1e6e557c8ae1c8c29fb86658969e48fcbbbf01",
+          "bytes": 674393
+        }
+      ]
+    }
+  },
+  "requirements_file": {
+    "path": "requirements.json",
+    "sha256": "9c5fcec94422a8c45dadeae3744ebee99d0fb640565ab5500ba98579377392eb"
+  },
+  "frozen_check_set_reused_from": "../benchmark-20261205-rerun-01/BENCHMARK.json",
+  "checks": [
+    "episode metadata counts and global row boundaries",
+    "configured required state and action presence",
+    "finite state and action values",
+    "strict per-episode timestamp ordering",
+    "task success labels are counted as annotations only",
+    "exact comparison with the selected baseline report"
+  ],
+  "prior_full_controlled_benchmark": {
+    "abstentions": 0,
+    "cases": 3,
+    "clean_false_positive": [],
+    "clean_source_python_detected": false,
+    "clean_source_rust_exit_code": 0,
+    "coverage_scope": [
+      "duplicate or decreasing timestamp",
+      "non-finite action value",
+      "missing required action column"
+    ],
+    "false_negatives": 0,
+    "python_rust_target_agreement": 3,
+    "true_positives": 3
+  },
+  "cases": [
+    {
+      "name": "clean_source",
+      "expected": "No configured regression check fails.",
+      "result": {
+        "exit_class": null,
+        "semantic_fingerprint": "d8c7c52a647b0613183232869ae29f470d85cfb480a9fac4e07017e54b0f2f10",
+        "evidence_sha256": "88b68d9a8228d9c128c73185e87865c150b4860458afe3c2cba2523fb53d6692",
+        "report_sha256": "815aad731aea79f0b8ff57a74c974fd7519b5ae86f058af6b856086313d34d73",
+        "failed_check_rows": 0,
+        "failed_check_names": [],
+        "episode_count": 206,
+        "selected_episode_count": 206,
+        "frames_checked": 25650,
+        "source_file_bytes": 783238,
+        "video_files_read": 0,
+        "wall_time_ms_reported": 1322,
+        "exit_code": 0
+      }
+    },
+    {
+      "name": "missing_required_action_column",
+      "controlled_injection": "Remove the action column from data/chunk-000/file-000.parquet while retaining its declaration in meta/info.json.",
+      "expected": "The required feature check fails once at dataset level and identifies the missing shard; it is not repeated as per-episode numeric invalidity.",
+      "result": {
+        "exit_class": null,
+        "semantic_fingerprint": "69718821fd42322fe9e0fed6f3e201b6f85a8a874c4758fb2f90f3f2248623f4",
+        "evidence_sha256": "7228e38bca3b66f83c7c196576bf01f74c0c4528eff97f3cd45c2d95daf0e3b9",
+        "report_sha256": "0fd0e29683d84033b78422912f3b09bfea8508c6b6217df29fee43cb898ed3a3",
+        "failed_check_rows": 2,
+        "failed_check_names": [
+          "approved_baseline_comparison",
+          "required_feature:action"
+        ],
+        "episode_count": 206,
+        "selected_episode_count": 206,
+        "frames_checked": 25650,
+        "source_file_bytes": 647762,
+        "video_files_read": 0,
+        "wall_time_ms_reported": 947,
+        "required_feature_action": {
+          "status": "fail",
+          "affected_shards": 1,
+          "detail": "feature is declared in meta/info.json but absent from numeric data shard(s): data/chunk-000/file-000.parquet"
+        },
+        "baseline_comparison": {
+          "status": "changed",
+          "failed_check_rows": 1,
+          "baseline_report_sha256": "815aad731aea79f0b8ff57a74c974fd7519b5ae86f058af6b856086313d34d73"
+        },
+        "repeated_episode_numeric_validity_action_checks": 0,
+        "mutated_numeric_data_shard": {
+          "path": "data/chunk-000/file-000.parquet",
+          "sha256": "afbd4ed4fa0d27cb4e7b8d5aa42a20c0fa9de462ef5380562243bb0712061c94",
+          "bytes": 538917
+        },
+        "exit_code": 3
+      },
+      "byte_identical_controlled_case_in_prior_run": true,
+      "pre_fix_comparison": {
+        "required_feature_action_status": "pass",
+        "rust_failed_check_rows": 207,
+        "rust_repeated_episode_numeric_validity_action_checks": 206,
+        "python_reference_failed_check_rows": 207,
+        "python_reference_detected": true,
+        "same_mutated_shard_sha256": "afbd4ed4fa0d27cb4e7b8d5aa42a20c0fa9de462ef5380562243bb0712061c94"
+      }
+    }
+  ],
+  "limits": [
+    "PushT is a simulated planar manipulation dataset; no physical failure labels or calibrated engineering units are established by this evaluation.",
+    "The three previously evaluated controlled injections are duplicate timestamp, non-finite action, and missing action. This post-fix rerun repeats the missing-action case only; it is not a new held-out evaluation.",
+    "The independent Python reference and Rust checker implement the same frozen checks; agreement is not proof of physical truth.",
+    "A baseline deviation is a review signal, not proof of physical failure.",
+    "No camera files were downloaded or read, and no camera alignment is claimed.",
+    "The pre-fix versus post-fix comparison measures report finding count on the same mutation, not a runtime or general diagnostic-accuracy improvement.",
+    "Reported times are single CLI runs and are included for reproduction context only; they are not a performance comparison.",
+    "On LeRobot reports, the exact evidence_sha256 changes when the exact baseline report artifact hash changes; semantic_fingerprint remains the dataset/check semantic identity for this comparison."
+  ],
+  "reproduction": {
+    "download": "Fetch only meta/info.json, meta/episodes/chunk-000/file-000.parquet, and data/chunk-000/file-000.parquet from the pinned revision URL above; verify against source_manifest. Do not fetch videos.",
+    "mutation": "python mutate_missing_action.py SOURCE.parquet OUTPUT.parquet (requires pyarrow 25.0.1; verifies frozen source and mutation SHA-256 values).",
+    "rust_tests": [
+      "cargo test --offline -p realityos-verify --test lerobot_v3_regression -- --nocapture"
+    ],
+    "cli": [
+      "realityos-shadow check-lerobot <clean-dataset> --config requirements.json --strict --out <clean-report-dir>",
+      "realityos-shadow check-lerobot <missing-action-dataset> --config requirements.json --baseline <clean-report-dir>/LEROBOT_REPORT.json --strict --out <missing-action-report-dir>"
+    ]
+  },
+  "mutation_script": {
+    "path": "mutate_missing_action.py",
+    "sha256": "3d3792e4df0b64f7f5614326d6bf779c135d80c1e6248b223a44649590d9e49b"
+  },
+  "code_commit": "be39f2f3021c490e47628046ed4e6dfe54ab4224"
+}
