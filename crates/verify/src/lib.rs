@@ -4,6 +4,7 @@
 
 pub mod authority;
 pub mod bundle;
+pub mod change_evidence;
 pub mod corpus;
 pub mod driver;
 pub mod evidence;

@@ -47,6 +47,7 @@ fn main() -> ExitCode {
         }
         "batch" => cmd_batch(&args),
         "check-lerobot" => cmd_check_lerobot(&args),
+        "export-change-evidence" => cmd_export_change_evidence(&args),
         "adapt-state-rows" => cmd_adapt_state_rows(&args).map(|()| 0),
         "pack-frozen" => cmd_pack_frozen(&args).map(|()| 0),
         "pack-synthetic" => cmd_pack_synthetic(&args).map(|()| 0),
@@ -76,6 +77,7 @@ usage:
   realityos-shadow version
   realityos-shadow batch DATASET --config FILE [--out DIR] [--strict]
   realityos-shadow check-lerobot DATASET --config FILE [--baseline REPORT.json] [--out DIR] [--strict]
+  realityos-shadow export-change-evidence MANIFEST.json [--out DIR]
   realityos-shadow adapt-state-rows ROWS.json --out FILE.mcap
   realityos-shadow bench-scale --out DIR
   realityos-shadow check --mcap FILE --requirements FILE --out DIR
@@ -120,6 +122,26 @@ fn cmd_check_lerobot(args: &[String]) -> Result<u8, String> {
         report.timing.wall_time_ms
     );
     Ok(code)
+}
+
+fn cmd_export_change_evidence(args: &[String]) -> Result<u8, String> {
+    let manifest = positional(args, 0, "MANIFEST.json")?;
+    let export = realityos_verify::change_evidence::build_change_evidence(Path::new(&manifest))?;
+    let markdown = realityos_verify::change_evidence::render_markdown(&export);
+    write_product(
+        optional(args, "--out").as_deref(),
+        "CHANGE_EVIDENCE.json",
+        "CHANGE_EVIDENCE.md",
+        &export,
+        &markdown,
+    )?;
+    println!(
+        "change_evidence_exported limit_status={} missing_evidence={} signature_status={}",
+        export.limit_comparison.status,
+        export.missing_evidence.len(),
+        export.signature_status
+    );
+    Ok(0)
 }
 
 fn cmd_inspect(args: &[String]) -> Result<u8, String> {

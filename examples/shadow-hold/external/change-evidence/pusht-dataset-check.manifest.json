@@ -1,0 +1,23 @@
+{
+  "schema": "realityos.change_evidence_input/v1",
+  "machine_id": null,
+  "verification_scope": "Dataset-check evidence only: compare the pre-fix and current LeRobot v3 reports for the same bounded simulated PushT missing-action input. Build identities and machine configuration are unavailable; this is not a machinery software-change record, physical validation, safety-function verification, or conformity assessment.",
+  "previous": {
+    "software_id": null,
+    "software_version": null,
+    "software_artifact": null,
+    "machine_configuration_id": null,
+    "machine_configuration_file": null,
+    "requirements_file": "../lerobot-pusht-v3/benchmark-20261205-rerun-05/requirements.json",
+    "report_file": "../lerobot-pusht-v3/benchmark-20261205-rerun-05/pre_fix_same_input/LEROBOT_REPORT.json"
+  },
+  "current": {
+    "software_id": null,
+    "software_version": null,
+    "software_artifact": null,
+    "machine_configuration_id": null,
+    "machine_configuration_file": null,
+    "requirements_file": "../lerobot-pusht-v3/benchmark-20261205-rerun-05/requirements.json",
+    "report_file": "../lerobot-pusht-v3/benchmark-20261205-rerun-05/missing_action/LEROBOT_REPORT.json"
+  }
+}

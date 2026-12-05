@@ -1,0 +1,188 @@
+{
+  "schema": "realityos.change_evidence_export/v1",
+  "machine_id": null,
+  "verification_scope": "Dataset-check evidence only: compare the pre-fix and current LeRobot v3 reports for the same bounded simulated PushT missing-action input. Build identities and machine configuration are unavailable; this is not a machinery software-change record, physical validation, safety-function verification, or conformity assessment.",
+  "previous": {
+    "software_identity": {
+      "id": null,
+      "version": null,
+      "artifact": null
+    },
+    "machine_configuration": {
+      "id": null,
+      "artifact": null
+    },
+    "requirements": {
+      "file_name": "requirements.json",
+      "artifact_sha256": "9c5fcec94422a8c45dadeae3744ebee99d0fb640565ab5500ba98579377392eb",
+      "normalized_config_sha256": "c1cfd2185bfc4e2cb3656fbd672880efc3199d8d84cee05e2b0fdb44cd1a5f27"
+    },
+    "report": {
+      "file_name": "LEROBOT_REPORT.json",
+      "artifact_sha256": "1553418910a25a622460b10f23b48747f68d4f0bd74c2002f244f486c9ad37ba",
+      "schema": "realityos.lerobot_regression_report/v1",
+      "classification": "recorded_robot_data_check_not_physical_measurement",
+      "source_identity": null,
+      "config_sha256": "c1cfd2185bfc4e2cb3656fbd672880efc3199d8d84cee05e2b0fdb44cd1a5f27",
+      "evidence_sha256": "8e5ac381dc64fcd50c1cdaf69b64f486c94ca52f0ba5a3207ffe000ecdb2812a",
+      "semantic_fingerprint": "c478af16a68c83a8af7c67f93563a15fd5e1a238202729fe03698ebadb025fb6",
+      "fingerprints": null,
+      "fingerprint_scope": [
+        "dataset_version",
+        "selected numeric feature names and their declared schema",
+        "episode identities, task metadata, lengths, and global row boundaries",
+        "per-episode row counts, signal summaries, and check outcomes",
+        "per-episode projected numeric row-value fingerprints are included",
+        "camera files, source filesystem paths, wall time, and process memory are excluded"
+      ],
+      "checks": [
+        {
+          "name": "approved_baseline_comparison",
+          "status": "fail",
+          "findings_count": 0,
+          "affected": 1,
+          "applicability": null
+        },
+        {
+          "name": "episode_metadata_integrity",
+          "status": "pass",
+          "findings_count": 0,
+          "affected": 0,
+          "applicability": null
+        },
+        {
+          "name": "outcome_label_feature:next.success",
+          "status": "pass",
+          "findings_count": 0,
+          "affected": 0,
+          "applicability": null
+        },
+        {
+          "name": "required_feature:action",
+          "status": "pass",
+          "findings_count": 0,
+          "affected": 0,
+          "applicability": null
+        },
+        {
+          "name": "required_feature:observation.state",
+          "status": "pass",
+          "findings_count": 0,
+          "affected": 0,
+          "applicability": null
+        }
+      ],
+      "baseline_comparison_status": "changed",
+      "exit_class": null
+    }
+  },
+  "current": {
+    "software_identity": {
+      "id": null,
+      "version": null,
+      "artifact": null
+    },
+    "machine_configuration": {
+      "id": null,
+      "artifact": null
+    },
+    "requirements": {
+      "file_name": "requirements.json",
+      "artifact_sha256": "9c5fcec94422a8c45dadeae3744ebee99d0fb640565ab5500ba98579377392eb",
+      "normalized_config_sha256": "c1cfd2185bfc4e2cb3656fbd672880efc3199d8d84cee05e2b0fdb44cd1a5f27"
+    },
+    "report": {
+      "file_name": "LEROBOT_REPORT.json",
+      "artifact_sha256": "461018f287cfaee4e57d2781c5c43fd9fb00250171d6ad50af43c731ebb3541d",
+      "schema": "realityos.lerobot_regression_report/v1",
+      "classification": "recorded_robot_data_check_not_physical_measurement",
+      "source_identity": null,
+      "config_sha256": "c1cfd2185bfc4e2cb3656fbd672880efc3199d8d84cee05e2b0fdb44cd1a5f27",
+      "evidence_sha256": "3aa5673d5776fde02997bc7eb697ebdac9cf8e8414d0a54fea15f161d0999997",
+      "semantic_fingerprint": "69718821fd42322fe9e0fed6f3e201b6f85a8a874c4758fb2f90f3f2248623f4",
+      "fingerprints": null,
+      "fingerprint_scope": [
+        "dataset_version",
+        "selected numeric feature names and their declared schema",
+        "episode identities, task metadata, lengths, and global row boundaries",
+        "per-episode row counts, signal summaries, and check outcomes",
+        "per-episode projected numeric row-value fingerprints are included",
+        "camera files, source filesystem paths, wall time, and process memory are excluded"
+      ],
+      "checks": [
+        {
+          "name": "approved_baseline_comparison",
+          "status": "fail",
+          "findings_count": 0,
+          "affected": 1,
+          "applicability": null
+        },
+        {
+          "name": "episode_metadata_integrity",
+          "status": "pass",
+          "findings_count": 0,
+          "affected": 0,
+          "applicability": null
+        },
+        {
+          "name": "outcome_label_feature:next.success",
+          "status": "pass",
+          "findings_count": 0,
+          "affected": 0,
+          "applicability": null
+        },
+        {
+          "name": "required_feature:action",
+          "status": "fail",
+          "findings_count": 0,
+          "affected": 1,
+          "applicability": null
+        },
+        {
+          "name": "required_feature:observation.state",
+          "status": "pass",
+          "findings_count": 0,
+          "affected": 0,
+          "applicability": null
+        }
+      ],
+      "baseline_comparison_status": "changed",
+      "exit_class": null
+    }
+  },
+  "limit_comparison": {
+    "status": "NOT_ASSESSED",
+    "compared_sources": [],
+    "unassessed_sources": [
+      "requirements",
+      "machine_configuration"
+    ],
+    "changed_paths": [],
+    "previous": null,
+    "current": null
+  },
+  "missing_evidence": [
+    "machine_id is not supplied",
+    "previous.machine_configuration_file is not supplied",
+    "previous.software_artifact is not supplied",
+    "previous.software_id is not supplied",
+    "previous.software_version is not supplied",
+    "previous.machine_configuration_id is not supplied",
+    "current.machine_configuration_file is not supplied",
+    "current.software_artifact is not supplied",
+    "current.software_id is not supplied",
+    "current.software_version is not supplied",
+    "current.machine_configuration_id is not supplied"
+  ],
+  "regulatory_applicability": {
+    "eu_2023_1230_article_18": "UNASSESSED",
+    "eu_2023_1230_annex_iii": "UNASSESSED",
+    "eu_2023_1230_annex_iv": "UNASSESSED"
+  },
+  "signature_status": "NOT_PROVIDED",
+  "limitations": [
+    "SHA-256 values identify bytes presented to the exporter; they do not establish origin, authenticity, physical truth, safety, or conformity.",
+    "This unsigned export packages existing reports and does not independently rerun their checks.",
+    "Regulatory applicability is unassessed; this export is not a conformity assessment, legal opinion, safety-rated control system, or certification."
+  ]
+}

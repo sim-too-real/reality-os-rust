@@ -1,0 +1,23 @@
+{
+  "schema": "realityos.change_evidence_input/v1",
+  "machine_id": null,
+  "verification_scope": "TEMPLATE ONLY. Replace every report_file with an existing supported report and supply machine/software identities, artifacts, and requirement files. This export does not decide regulatory applicability or machine conformity.",
+  "previous": {
+    "software_id": null,
+    "software_version": null,
+    "software_artifact": null,
+    "machine_configuration_id": null,
+    "machine_configuration_file": null,
+    "requirements_file": null,
+    "report_file": "REPLACE_WITH_PREVIOUS_REPORT.json"
+  },
+  "current": {
+    "software_id": null,
+    "software_version": null,
+    "software_artifact": null,
+    "machine_configuration_id": null,
+    "machine_configuration_file": null,
+    "requirements_file": null,
+    "report_file": "REPLACE_WITH_CURRENT_REPORT.json"
+  }
+}
