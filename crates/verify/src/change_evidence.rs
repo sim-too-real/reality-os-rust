@@ -109,7 +109,7 @@ pub struct ReportEvidence {
 pub struct CheckSummary {
     pub name: String,
     pub status: Option<String>,
-    pub findings_count: usize,
+    pub findings_count: Option<usize>,
     pub affected: Option<u64>,
     pub applicability: Option<String>,
 }
@@ -222,6 +222,19 @@ fn load_side(
         return Err(format!("{label} report has a malformed SHA-256 field"));
     }
     validate_report_structure(report_object, report_schema)?;
+    if string_array(report_object.get("fingerprint_scope")).is_empty() {
+        return Err(format!("{label} report is missing fingerprint_scope"));
+    }
+    if report_schema == crate::lerobot_v3::REPORT_SCHEMA {
+        let semantic_fingerprint =
+            required_string(report_object, "semantic_fingerprint", "report")?;
+        if !is_sha256(semantic_fingerprint) {
+            return Err(format!(
+                "{label} LeRobot report has a malformed semantic_fingerprint"
+            ));
+        }
+    }
+    verify_report_fingerprint(&report, report_schema)?;
 
     let requirements = match input.requirements_file.as_deref() {
         Some(name) => {
@@ -432,6 +445,20 @@ fn validate_report_structure(report: &Map<String, Value>, schema: &str) -> Resul
     Ok(())
 }
 
+fn verify_report_fingerprint(report: &Value, schema: &str) -> Result<(), String> {
+    if schema == crate::lerobot_v3::REPORT_SCHEMA {
+        let report: crate::lerobot_v3::Report = serde_json::from_value(report.clone())
+            .map_err(|error| format!("malformed LeRobot report: {error}"))?;
+        crate::lerobot_v3::verify_evidence_fingerprint(&report)
+    } else if schema == crate::regression::REPORT_SCHEMA {
+        let report: crate::regression::Report = serde_json::from_value(report.clone())
+            .map_err(|error| format!("malformed MCAP regression report: {error}"))?;
+        crate::regression::verify_evidence_fingerprint(&report)
+    } else {
+        Err(format!("unsupported report schema '{schema}'"))
+    }
+}
+
 fn select_requirement_limits(config: &Value) -> Value {
     let mut selected = Map::new();
     if let Some(limits) = config.get("limits").filter(|value| nonempty(value)) {
@@ -465,6 +492,30 @@ fn select_requirement_limits(config: &Value) -> Value {
             }
         }
     }
+    for (section, threshold_keys) in [
+        ("integrity", &["max_gap_ns", "stale_ns"][..]),
+        ("tracking", &["position_residual_max"][..]),
+        ("numeric", &["accel_abs_max", "jerk_abs_max"][..]),
+        ("compare", &["max_position_delta"][..]),
+    ] {
+        if let Some(value) = config.get(section).and_then(Value::as_object) {
+            let thresholds: Map<String, Value> = threshold_keys
+                .iter()
+                .filter_map(|key| {
+                    value
+                        .get(*key)
+                        .filter(|threshold| nonempty(threshold))
+                        .map(|threshold| ((*key).to_string(), threshold.clone()))
+                })
+                .collect();
+            if !thresholds.is_empty() {
+                selected.insert(section.into(), Value::Object(thresholds));
+            }
+        }
+    }
+    if let Some(shadow_hold) = config.get("shadow_hold").filter(|value| !value.is_null()) {
+        selected.insert("shadow_hold".into(), shadow_hold.clone());
+    }
     if selected.is_empty() {
         Value::Null
     } else {
@@ -478,6 +529,7 @@ fn has_joint_limit(item: &Value) -> bool {
         "position_max",
         "velocity_abs_max",
         "effort_abs_max",
+        "effort_claim",
     ]
     .iter()
     .any(|key| item.get(key).is_some_and(|value| !value.is_null()))
@@ -615,7 +667,7 @@ fn summarize_checks(report: &Map<String, Value>) -> Vec<CheckSummary> {
             let findings_count = check
                 .get("findings")
                 .and_then(Value::as_array)
-                .map_or(0, Vec::len);
+                .map(Vec::len);
             Some(CheckSummary {
                 name,
                 status: optional_string(check, "status"),
@@ -792,7 +844,9 @@ pub fn render_markdown(export: &ChangeEvidenceExport) -> String {
                     "  - `{}` status `{}` findings {} affected {}\n",
                     check.name,
                     check.status.as_deref().unwrap_or("NOT REPORTED"),
-                    check.findings_count,
+                    check
+                        .findings_count
+                        .map_or_else(|| "NOT REPORTED".into(), |value| value.to_string()),
                     check
                         .affected
                         .map_or_else(|| "NOT REPORTED".into(), |value| value.to_string())
@@ -858,6 +912,8 @@ pub fn render_markdown(export: &ChangeEvidenceExport) -> String {
 mod tests {
     use super::*;
     use crate::lerobot_v3;
+    use realityos_ros2::cdr_msgs::{encode_joint_state, Header, JointStateMsg};
+    use realityos_ros2::native::{write_bag, BagCompression, OutgoingMessage, JOINT_STATE_SCHEMA};
     use serde_json::{json, Value};
     use sha2::{Digest, Sha256};
     use std::fs;
@@ -916,6 +972,7 @@ mod tests {
         json!({
             "schema": crate::regression::SCHEMA,
             "robot_id": "robot-a",
+            "topics": {"joint_state": ["/joint_states"]},
             "joints": [{
                 "name": "joint_1",
                 "position_unit": "rad",
@@ -925,28 +982,140 @@ mod tests {
         })
     }
 
-    fn mcap_normalized_hash(config: &Value) -> String {
-        let typed: crate::regression::Config = serde_json::from_value(config.clone()).unwrap();
-        let bytes = serde_json::to_vec(&typed).unwrap();
-        hex::encode(Sha256::digest(bytes))
+    fn effort_claim(value: f64) -> Value {
+        json!({
+            "schema": "engineering-data.effort-claim/v1",
+            "project_id": "fixture-project",
+            "decision_subject": "joint_1 effort screen",
+            "component_identity": "motor-variant-a",
+            "quantity": "continuous_effort",
+            "unit": "N m",
+            "value": value,
+            "uncertainty_note": "controlled fixture claim",
+            "rights_permitted_use": "internal engineering",
+            "source_id": "fixture-source",
+            "source_revision": "rev-1",
+            "evidence_sha256": "55".repeat(32),
+            "original_evidence_sha256": "66".repeat(32),
+            "applicable": true,
+            "reason": "used for bounded regression"
+        })
+    }
+
+    fn mcap_effort_claim_config(value: f64) -> Value {
+        let mut config = mcap_config();
+        let joint = config["joints"][0].as_object_mut().unwrap();
+        joint.remove("position_min");
+        joint.remove("position_max");
+        joint.insert("effort_claim".into(), effort_claim(value));
+        config
+    }
+
+    fn mcap_numeric_limit_config(value: f64) -> Value {
+        let mut config = mcap_config();
+        let joint = config["joints"][0].as_object_mut().unwrap();
+        joint.remove("position_min");
+        joint.remove("position_max");
+        config["numeric"] = json!({"accel_abs_max": value});
+        config
+    }
+
+    fn mcap_report(dir: &TestDir, name: &str, config: &Value) -> Value {
+        let payload = encode_joint_state(&JointStateMsg {
+            header: Header {
+                sec: 0,
+                nanosec: 0,
+                frame_id: "base".into(),
+            },
+            name: vec!["joint_1".into()],
+            position: vec![0.0],
+            velocity: vec![0.0],
+            effort: vec![0.0],
+        })
+        .unwrap();
+        let bytes = write_bag(
+            &[OutgoingMessage {
+                topic: "/joint_states".into(),
+                schema_name: "sensor_msgs/msg/JointState".into(),
+                schema_encoding: "ros2msg".into(),
+                schema_text: JOINT_STATE_SCHEMA.into(),
+                log_time_ns: 1,
+                publish_time_ns: None,
+                sequence: 0,
+                payload,
+            }],
+            BagCompression::None,
+            false,
+            None,
+        )
+        .unwrap();
+        let recording = dir.path().join(format!("{name}.mcap"));
+        fs::write(&recording, bytes).unwrap();
+        let config: crate::regression::Config = serde_json::from_value(config.clone()).unwrap();
+        let report = crate::regression::check_path(&recording, &config).unwrap();
+        serde_json::to_value(report).unwrap()
+    }
+
+    fn refresh_lerobot_evidence_fingerprint(report: &mut Value) {
+        let typed: crate::lerobot_v3::Report = serde_json::from_value(report.clone()).unwrap();
+        report["evidence_sha256"] = json!(crate::lerobot_v3::evidence_fingerprint(&typed).unwrap());
     }
 
     fn report(config: &Value, schema: &str) -> Value {
-        json!({
+        let mut report = json!({
             "schema": schema,
             "classification": "DATASET_REGRESSION",
             "dataset_version": "v3.0",
             "source_dataset_id": "public-small-dataset",
+            "robot_type": null,
             "config_sha256": normalized_hash(config),
-            "evidence_sha256": "11".repeat(32),
+            "episode_count": 0,
+            "selected_episode_indices": [],
+            "source_identity": {
+                "info_json_sha256": "33".repeat(32),
+                "episode_metadata": [],
+                "numeric_data_shards": [],
+                "video_files_read": 0,
+                "video_files_present": null
+            },
+            "source_representation": "source_dataset",
+            "checker_generated_transform": false,
+            "original_recording_identity": null,
+            "original_recording_identity_note": "not supplied",
+            "camera_alignment": "not_claimed",
+            "timestamp_semantics": "episode_relative_seconds",
+            "feature_definitions": {},
+            "unsupported_modalities": [],
             "semantic_fingerprint": "22".repeat(32),
+            "evidence_sha256": "",
             "fingerprint_scope": ["source identity", "checks"],
             "checks": [
                 {"name": "required_feature:action", "status": "PASS", "affected": 0, "detail": "present"},
                 {"name": "numeric_validity:action", "status": "FAIL", "affected": 2, "detail": "two invalid values"}
             ],
-            "baseline_comparison": {"status": "REGRESSION"}
-        })
+            "baseline_comparison": {
+                "status": "REGRESSION",
+                "baseline_report_sha256": "44".repeat(32),
+                "baseline_evidence_sha256": "55".repeat(32),
+                "baseline_semantic_fingerprint": "66".repeat(32),
+                "changed_episode_indices": [],
+                "detail": "fixture baseline differs"
+            },
+            "episodes": [],
+            "timing": {
+                "wall_time_ms": 0,
+                "metadata_files": 0,
+                "numeric_shards": 0,
+                "source_file_bytes": 0,
+                "parquet_row_groups_total": 0,
+                "parquet_row_groups_selected": 0,
+                "episode_row_group_pushdown_used": false
+            }
+        });
+        if schema == crate::lerobot_v3::REPORT_SCHEMA {
+            refresh_lerobot_evidence_fingerprint(&mut report);
+        }
+        report
     }
 
     fn side(report_name: &str, config_name: &str) -> Value {
@@ -1022,6 +1191,10 @@ mod tests {
         );
         assert_eq!(value["previous"]["report"]["checks"][1]["status"], "FAIL");
         assert_eq!(
+            value["previous"]["report"]["checks"][1]["findings_count"],
+            Value::Null
+        );
+        assert_eq!(
             value["previous"]["report"]["baseline_comparison_status"],
             "REGRESSION"
         );
@@ -1037,10 +1210,24 @@ mod tests {
         let manifest_path = valid_pair(&dir, config.clone(), config.clone());
         let mut bad_report = report(&config, lerobot_v3::REPORT_SCHEMA);
         bad_report["config_sha256"] = json!("ff".repeat(32));
+        refresh_lerobot_evidence_fingerprint(&mut bad_report);
         dir.write_json("current-report.json", &bad_report);
 
         let error = build_change_evidence(&manifest_path).unwrap_err();
         assert!(error.contains("config hash mismatch"), "{error}");
+    }
+
+    #[test]
+    fn stale_embedded_report_fingerprint_is_rejected() {
+        let dir = TestDir::new();
+        let config = typed_config(vec![joint_limit(2.0)]);
+        let manifest_path = valid_pair(&dir, config.clone(), config.clone());
+        let mut tampered = report(&config, lerobot_v3::REPORT_SCHEMA);
+        tampered["checks"][0]["status"] = json!("FAIL");
+        dir.write_json("current-report.json", &tampered);
+
+        let error = build_change_evidence(&manifest_path).unwrap_err();
+        assert!(error.contains("evidence_sha256 mismatch"), "{error}");
     }
 
     #[test]
@@ -1154,21 +1341,7 @@ mod tests {
         let dir = TestDir::new();
         let config = mcap_config();
         dir.write_json("requirements.json", &config);
-        let report = json!({
-            "schema": crate::regression::REPORT_SCHEMA,
-            "classification": "RECORDING_REGRESSION",
-            "robot_id": "robot-a",
-            "config_sha256": mcap_normalized_hash(&config),
-            "evidence_sha256": "33".repeat(32),
-            "fingerprint_scope": ["recording identity", "checks"],
-            "fingerprints": {"camera_header": "44".repeat(32)},
-            "checks": [{
-                "id": "timestamp_integrity",
-                "applicability": "applicable",
-                "findings": [{"severity": "error"}]
-            }]
-        });
-        dir.write_json("report.json", &report);
+        dir.write_json("report.json", &mcap_report(&dir, "recording", &config));
         let side = json!({
             "requirements_file": "requirements.json",
             "report_file": "report.json"
@@ -1181,14 +1354,72 @@ mod tests {
             crate::regression::REPORT_SCHEMA
         );
         assert_eq!(value["previous"]["report"]["source_identity"], "robot-a");
-        assert_eq!(
-            value["previous"]["report"]["fingerprint_scope"][0],
-            "recording identity"
-        );
-        assert_eq!(
-            value["previous"]["report"]["checks"][0]["findings_count"],
-            1
-        );
+        assert!(!value["previous"]["report"]["fingerprint_scope"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+        assert!(!value["previous"]["report"]["checks"]
+            .as_array()
+            .unwrap()
+            .is_empty());
         assert_eq!(value["limit_comparison"]["status"], "PARTIALLY_ASSESSED");
+    }
+
+    #[test]
+    fn mcap_effort_claim_only_changes_appear_in_declared_limit_diff() {
+        let dir = TestDir::new();
+        let previous = mcap_effort_claim_config(1.2);
+        let current = mcap_effort_claim_config(1.0);
+        dir.write_json("previous-requirements.json", &previous);
+        dir.write_json("current-requirements.json", &current);
+        dir.write_json(
+            "previous-report.json",
+            &mcap_report(&dir, "previous-recording", &previous),
+        );
+        dir.write_json(
+            "current-report.json",
+            &mcap_report(&dir, "current-recording", &current),
+        );
+        let path = manifest(
+            &dir,
+            &side("previous-report.json", "previous-requirements.json"),
+            &side("current-report.json", "current-requirements.json"),
+        );
+
+        let value = serde_json::to_value(build_change_evidence(&path).unwrap()).unwrap();
+        assert_eq!(value["limit_comparison"]["status"], "CHANGED");
+        assert_eq!(
+            value["limit_comparison"]["changed_paths"],
+            json!(["requirements.joints[0].effort_claim.value"])
+        );
+    }
+
+    #[test]
+    fn mcap_auxiliary_numeric_threshold_changes_are_compared() {
+        let dir = TestDir::new();
+        let previous = mcap_numeric_limit_config(4.0);
+        let current = mcap_numeric_limit_config(3.5);
+        dir.write_json("previous-requirements.json", &previous);
+        dir.write_json("current-requirements.json", &current);
+        dir.write_json(
+            "previous-report.json",
+            &mcap_report(&dir, "previous-recording", &previous),
+        );
+        dir.write_json(
+            "current-report.json",
+            &mcap_report(&dir, "current-recording", &current),
+        );
+        let path = manifest(
+            &dir,
+            &side("previous-report.json", "previous-requirements.json"),
+            &side("current-report.json", "current-requirements.json"),
+        );
+
+        let value = serde_json::to_value(build_change_evidence(&path).unwrap()).unwrap();
+        assert_eq!(value["limit_comparison"]["status"], "CHANGED");
+        assert_eq!(
+            value["limit_comparison"]["changed_paths"],
+            json!(["requirements.numeric.accel_abs_max"])
+        );
     }
 }

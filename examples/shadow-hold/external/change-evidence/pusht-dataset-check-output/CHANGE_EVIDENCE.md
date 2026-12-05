@@ -18,11 +18,11 @@ Dataset-check evidence only: compare the pre-fix and current LeRobot v3 reports 
 - Report evidence SHA-256: `8e5ac381dc64fcd50c1cdaf69b64f486c94ca52f0ba5a3207ffe000ecdb2812a`; semantic fingerprint: `c478af16a68c83a8af7c67f93563a15fd5e1a238202729fe03698ebadb025fb6`
 - Fingerprint scope: `dataset_version`, `selected numeric feature names and their declared schema`, `episode identities, task metadata, lengths, and global row boundaries`, `per-episode row counts, signal summaries, and check outcomes`, `per-episode projected numeric row-value fingerprints are included`, `camera files, source filesystem paths, wall time, and process memory are excluded`
 - Executed report checks:
-  - `approved_baseline_comparison` status `fail` findings 0 affected 1
-  - `episode_metadata_integrity` status `pass` findings 0 affected 0
-  - `outcome_label_feature:next.success` status `pass` findings 0 affected 0
-  - `required_feature:action` status `pass` findings 0 affected 0
-  - `required_feature:observation.state` status `pass` findings 0 affected 0
+  - `approved_baseline_comparison` status `fail` findings NOT REPORTED affected 1
+  - `episode_metadata_integrity` status `pass` findings NOT REPORTED affected 0
+  - `outcome_label_feature:next.success` status `pass` findings NOT REPORTED affected 0
+  - `required_feature:action` status `pass` findings NOT REPORTED affected 0
+  - `required_feature:observation.state` status `pass` findings NOT REPORTED affected 0
 
 ## Current state
 
@@ -34,11 +34,11 @@ Dataset-check evidence only: compare the pre-fix and current LeRobot v3 reports 
 - Report evidence SHA-256: `3aa5673d5776fde02997bc7eb697ebdac9cf8e8414d0a54fea15f161d0999997`; semantic fingerprint: `69718821fd42322fe9e0fed6f3e201b6f85a8a874c4758fb2f90f3f2248623f4`
 - Fingerprint scope: `dataset_version`, `selected numeric feature names and their declared schema`, `episode identities, task metadata, lengths, and global row boundaries`, `per-episode row counts, signal summaries, and check outcomes`, `per-episode projected numeric row-value fingerprints are included`, `camera files, source filesystem paths, wall time, and process memory are excluded`
 - Executed report checks:
-  - `approved_baseline_comparison` status `fail` findings 0 affected 1
-  - `episode_metadata_integrity` status `pass` findings 0 affected 0
-  - `outcome_label_feature:next.success` status `pass` findings 0 affected 0
-  - `required_feature:action` status `fail` findings 0 affected 1
-  - `required_feature:observation.state` status `pass` findings 0 affected 0
+  - `approved_baseline_comparison` status `fail` findings NOT REPORTED affected 1
+  - `episode_metadata_integrity` status `pass` findings NOT REPORTED affected 0
+  - `outcome_label_feature:next.success` status `pass` findings NOT REPORTED affected 0
+  - `required_feature:action` status `fail` findings NOT REPORTED affected 1
+  - `required_feature:observation.state` status `pass` findings NOT REPORTED affected 0
 
 ## Declared limit comparison
 

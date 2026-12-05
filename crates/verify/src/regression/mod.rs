@@ -1000,6 +1000,17 @@ fn evidence_hash(report: &Report) -> Result<String, RegError> {
     canonical_json_sha256(body)
 }
 
+pub(crate) fn verify_evidence_fingerprint(report: &Report) -> Result<(), String> {
+    let expected = evidence_hash(report).map_err(|error| error.to_string())?;
+    if expected != report.evidence_sha256 {
+        return Err(format!(
+            "MCAP regression report evidence_sha256 mismatch: expected {expected}, found {}",
+            report.evidence_sha256
+        ));
+    }
+    Ok(())
+}
+
 fn compare_evidence_hash(report: &CompareReport) -> Result<String, RegError> {
     let baseline_evidence_sha256 = evidence_hash(&report.baseline)?;
     let candidate_evidence_sha256 = evidence_hash(&report.candidate)?;

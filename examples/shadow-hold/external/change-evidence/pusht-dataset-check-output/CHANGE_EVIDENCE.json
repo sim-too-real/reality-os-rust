@@ -39,35 +39,35 @@
         {
           "name": "approved_baseline_comparison",
           "status": "fail",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 1,
           "applicability": null
         },
         {
           "name": "episode_metadata_integrity",
           "status": "pass",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 0,
           "applicability": null
         },
         {
           "name": "outcome_label_feature:next.success",
           "status": "pass",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 0,
           "applicability": null
         },
         {
           "name": "required_feature:action",
           "status": "pass",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 0,
           "applicability": null
         },
         {
           "name": "required_feature:observation.state",
           "status": "pass",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 0,
           "applicability": null
         }
@@ -113,35 +113,35 @@
         {
           "name": "approved_baseline_comparison",
           "status": "fail",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 1,
           "applicability": null
         },
         {
           "name": "episode_metadata_integrity",
           "status": "pass",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 0,
           "applicability": null
         },
         {
           "name": "outcome_label_feature:next.success",
           "status": "pass",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 0,
           "applicability": null
         },
         {
           "name": "required_feature:action",
           "status": "fail",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 1,
           "applicability": null
         },
         {
           "name": "required_feature:observation.state",
           "status": "pass",
-          "findings_count": 0,
+          "findings_count": null,
           "affected": 0,
           "applicability": null
         }

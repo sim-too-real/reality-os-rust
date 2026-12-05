@@ -60,7 +60,7 @@ pub struct NumericLimit {
     pub requirement_id: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Report {
     pub schema: String,
     pub classification: String,
@@ -88,7 +88,7 @@ pub struct Report {
     pub fingerprint_scope: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SourceIdentity {
     pub info_json_sha256: String,
     pub episode_metadata: Vec<SourceFile>,
@@ -97,7 +97,7 @@ pub struct SourceIdentity {
     pub video_files_present: Option<usize>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SourceFile {
     pub path: String,
     pub sha256: String,
@@ -115,14 +115,14 @@ pub struct FeatureDefinition {
     pub extra: BTreeMap<String, Value>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UnsupportedModality {
     pub feature: String,
     pub dtype: String,
     pub reason: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Check {
     pub name: String,
     pub status: String,
@@ -130,7 +130,7 @@ pub struct Check {
     pub detail: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct BaselineComparison {
     pub status: String,
     pub baseline_report_sha256: String,
@@ -140,7 +140,7 @@ pub struct BaselineComparison {
     pub detail: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct EpisodeReport {
     pub episode_index: u64,
     pub tasks: Vec<String>,
@@ -157,7 +157,7 @@ pub struct EpisodeReport {
     pub checks: Vec<Check>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct OutcomeLabelSummary {
     pub feature: String,
     pub declared_dtype: String,
@@ -165,7 +165,7 @@ pub struct OutcomeLabelSummary {
     pub null_rows: u64,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SignalSummary {
     pub feature: String,
     pub declared_dtype: String,
@@ -178,7 +178,7 @@ pub struct SignalSummary {
     pub components: Vec<ComponentSummary>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ComponentSummary {
     pub component_index: usize,
     pub count: u64,
@@ -187,7 +187,7 @@ pub struct ComponentSummary {
     pub mean: Option<f64>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Timing {
     pub wall_time_ms: u128,
     pub metadata_files: usize,
@@ -1746,7 +1746,7 @@ fn episode_row_fingerprint(episode: &EpisodeReport) -> String {
     episode.row_values_sha256.clone()
 }
 
-fn evidence_fingerprint(report: &Report) -> Result<String, String> {
+pub(crate) fn evidence_fingerprint(report: &Report) -> Result<String, String> {
     let mut view = serde_json::to_value(report).map_err(|err| err.to_string())?;
     if let Some(object) = view.as_object_mut() {
         object.remove("evidence_sha256");
@@ -1754,6 +1754,17 @@ fn evidence_fingerprint(report: &Report) -> Result<String, String> {
     }
     let bytes = serde_json::to_vec(&view).map_err(|err| err.to_string())?;
     Ok(sha256_bytes(&bytes))
+}
+
+pub(crate) fn verify_evidence_fingerprint(report: &Report) -> Result<(), String> {
+    let expected = evidence_fingerprint(report)?;
+    if expected != report.evidence_sha256 {
+        return Err(format!(
+            "LeRobot report evidence_sha256 mismatch: expected {expected}, found {}",
+            report.evidence_sha256
+        ));
+    }
+    Ok(())
 }
 
 fn is_unsupported_modality(dtype: &str) -> bool {
