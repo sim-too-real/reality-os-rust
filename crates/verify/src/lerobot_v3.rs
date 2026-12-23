@@ -1283,7 +1283,7 @@ fn read_numeric_shard(
     }
     let total_row_groups = builder.metadata().num_row_groups();
     let projection = ProjectionMask::columns(builder.parquet_schema(), columns);
-    let mut reader = builder
+    let reader = builder
         .with_projection(projection)
         .with_batch_size(4096)
         .build()
@@ -1300,7 +1300,7 @@ fn read_numeric_shard(
         .cloned()
         .collect::<Vec<_>>();
     let relevant_outcomes = outcome_features.iter().cloned().collect::<Vec<_>>();
-    while let Some(batch) = reader.next() {
+    for batch in reader {
         let batch = batch.map_err(|err| format!("cannot decode {}: {err}", path.display()))?;
         let ep_column = batch.column_by_name("episode_index");
         let index_column = batch.column_by_name("index");

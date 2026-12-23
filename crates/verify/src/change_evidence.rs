@@ -154,7 +154,12 @@ pub fn build_change_evidence(manifest_path: &Path) -> Result<ChangeEvidenceExpor
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     let mut missing_evidence = Vec::new();
-    if manifest.machine_id.as_deref().is_none_or(str::is_empty) {
+    if manifest
+        .machine_id
+        .as_deref()
+        .map(str::is_empty)
+        .unwrap_or(true)
+    {
         missing_evidence.push("machine_id is not supplied".into());
     }
     let previous = load_side("previous", &manifest.previous, base, &mut missing_evidence)?;
@@ -326,16 +331,27 @@ fn load_side(
         base,
         missing_evidence,
     );
-    if input.software_id.as_deref().is_none_or(str::is_empty) {
+    if input
+        .software_id
+        .as_deref()
+        .map(str::is_empty)
+        .unwrap_or(true)
+    {
         missing_evidence.push(format!("{label}.software_id is not supplied"));
     }
-    if input.software_version.as_deref().is_none_or(str::is_empty) {
+    if input
+        .software_version
+        .as_deref()
+        .map(str::is_empty)
+        .unwrap_or(true)
+    {
         missing_evidence.push(format!("{label}.software_version is not supplied"));
     }
     if input
         .machine_configuration_id
         .as_deref()
-        .is_none_or(str::is_empty)
+        .map(str::is_empty)
+        .unwrap_or(true)
     {
         missing_evidence.push(format!("{label}.machine_configuration_id is not supplied"));
     }

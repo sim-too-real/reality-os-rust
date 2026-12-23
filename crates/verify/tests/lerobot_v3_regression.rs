@@ -418,11 +418,11 @@ fn remove_parquet_column(path: &std::path::Path, column_name: &str) {
             .map(|index| input_schema.field(*index).clone())
             .collect::<Vec<_>>(),
     ));
-    let mut reader = builder.build().unwrap();
+    let reader = builder.build().unwrap();
     let output_path = path.with_extension("parquet.tmp");
     let mut writer =
         ArrowWriter::try_new(File::create(&output_path).unwrap(), output_schema, None).unwrap();
-    while let Some(batch) = reader.next() {
+    for batch in reader {
         writer
             .write(&batch.unwrap().project(&retained_columns).unwrap())
             .unwrap();
