@@ -162,7 +162,9 @@ mod tests {
         assert_eq!(m[0].state, LinkState::NamedHole);
         assert_eq!(m[2].state, LinkState::NamedHole);
         assert_eq!(
-            m.iter().find(|layer| layer.name == "sto").map(|layer| layer.state),
+            m.iter()
+                .find(|layer| layer.name == "sto")
+                .map(|layer| layer.state),
             Some(LinkState::NamedHole)
         );
         assert!(m.iter().any(|l| l.name == "runtime_governor"));

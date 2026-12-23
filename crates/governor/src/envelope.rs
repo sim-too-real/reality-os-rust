@@ -315,7 +315,10 @@ pub fn verify_signed_driver_envelope(
     Ok(())
 }
 
-fn canonical_signed_pack(claim: &DesignLimitClaim, pack: &DriverEnvelopePack) -> Result<Vec<u8>, String> {
+fn canonical_signed_pack(
+    claim: &DesignLimitClaim,
+    pack: &DriverEnvelopePack,
+) -> Result<Vec<u8>, String> {
     serde_json::to_vec(&serde_json::json!({
         "claim": claim,
         "pack": pack,
@@ -405,8 +408,8 @@ fn canonical_claim(claim: &DesignLimitClaim) -> Result<Vec<u8>, String> {
 fn hmac_hex(bytes: &[u8], key: &[u8]) -> Result<String, String> {
     use hmac::{Hmac, Mac};
     use sha2::Sha256;
-    let mut mac = Hmac::<Sha256>::new_from_slice(key)
-        .map_err(|err| format!("design_limit_mac:{err}"))?;
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(key).map_err(|err| format!("design_limit_mac:{err}"))?;
     mac.update(bytes);
     Ok(hex::encode(mac.finalize().into_bytes()))
 }

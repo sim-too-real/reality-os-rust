@@ -588,7 +588,8 @@ impl<P: Plant, R: Rail> RuntimeGovernor<P, R> {
             return Err("design_limit_signing_key_missing".into());
         };
         crate::envelope::verify_signed_driver_envelope(&signed, key)?;
-        let envelope = crate::envelope::apply_claim_to_envelope(self.envelope.as_ref(), &signed.claim)?;
+        let envelope =
+            crate::envelope::apply_claim_to_envelope(self.envelope.as_ref(), &signed.claim)?;
         self.envelope = Some(envelope);
         self.signed_driver_envelope = Some(signed);
         Ok(())

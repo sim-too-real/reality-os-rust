@@ -67,7 +67,13 @@ pub fn judge_export_draft(draft: &ExportInvoiceDraft) -> Result<ExportRailJudgme
     }
     let (route, igst_usd, reason) = match draft.route {
         ExportRoute::Lut => {
-            if draft.lut_acknowledgement.as_deref().unwrap_or("").trim().is_empty() {
+            if draft
+                .lut_acknowledgement
+                .as_deref()
+                .unwrap_or("")
+                .trim()
+                .is_empty()
+            {
                 return Err("export_rail_lut_acknowledgement_missing".into());
             }
             if draft.igst_usd.is_some() {
@@ -80,7 +86,11 @@ pub fn judge_export_draft(draft: &ExportInvoiceDraft) -> Result<ExportRailJudgme
             )
         }
         ExportRoute::Igst => {
-            if draft.lut_acknowledgement.as_deref().is_some_and(|value| !value.trim().is_empty()) {
+            if draft
+                .lut_acknowledgement
+                .as_deref()
+                .is_some_and(|value| !value.trim().is_empty())
+            {
                 return Err("export_rail_igst_route_has_lut".into());
             }
             let Some(igst) = draft.igst_usd else {
